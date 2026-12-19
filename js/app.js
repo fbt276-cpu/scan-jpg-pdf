@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.1.0
+// Version           : v1.2.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
 // Description       : Écran : photos, commentaires, brouillon, génération et partage
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.2.0 - 2026-12-19 13:58 - Messagerie aussi sur téléphone, échec du partage signalé
 //   v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
@@ -28,6 +29,8 @@ self.NXT = self.NXT || {};
   // ---------- Messages ----------
   let finMessage = null;
   function message(texte, duree = 6000) {
+    // Une fenêtre ouverte couvre toute la page : le message doit être placé dedans pour être vu
+    (document.querySelector('dialog[open]') || document.body).append($('message'));
     $('message').textContent = texte;
     $('message').hidden = false;
     clearTimeout(finMessage);
@@ -226,16 +229,24 @@ self.NXT = self.NXT || {};
     $('avis').textContent = `${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`;
     const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
     $('b-partager').hidden = !partage;
-    // Un lien mailto ne peut pas joindre de fichier : proposé sur ordinateur, ou si le partage n'existe pas
-    $('zone-email').hidden = partage && matchMedia('(pointer: coarse)').matches;
     $('d-pdf').showModal();
   }));
 
   $('b-partager').addEventListener('click', async () => {
-    try { await navigator.share({ files: [fichierPdf], title: fichierPdf.name }); } catch (e) {
-      if (e.name !== 'AbortError') message('Le partage a échoué. Utilise « Télécharger ».');
-    }
+    const debut = Date.now();
+    const secours = 'Utilise « Préparer un e-mail » ou « Télécharger ».';
+    // Certains navigateurs ne répondent rien : la page garde alors l'écran, aucun menu de partage n'est ouvert
+    const attente = setTimeout(() => {
+      if (!document.hidden && document.hasFocus()) message(`Le menu de partage ne s'est pas ouvert. ${secours}`, 15000);
+    }, 4000);
+    try { await navigator.share({ files: [fichierPdf] }); } catch (e) {
+      console.warn('Partage', e);
+      // Une annulation par l'utilisateur prend du temps ; un refus immédiat est une panne du navigateur
+      if (e.name !== 'AbortError' || Date.now() - debut < 700) message(`Le partage a échoué (${e.name}). ${secours}`, 15000);
+    } finally { clearTimeout(attente); }
   });
+  $('b-fermer').addEventListener('click', () => $('d-pdf').close());
+
   // ---------- E-mail ----------
   const CLE_MESSAGERIE = 'nexxat.scan_jpg_pdf.messagerie';
   try {
@@ -249,7 +260,13 @@ self.NXT = self.NXT || {};
   function lienMessage(messagerie, sujet, corps) {
     const s = encodeURIComponent(sujet), c = encodeURIComponent(corps);
     switch (messagerie) {
-      case 'gmail': return `https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`;
+      case 'gmail':
+        // Android : application Gmail directement, sinon Gmail dans le navigateur
+        if (/Android/i.test(navigator.userAgent)) {
+          const site = encodeURIComponent(`https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`);
+          return `intent:?subject=${s}&body=${c}#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${site};end`;
+        }
+        return `https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`;
       case 'outlook': return `https://outlook.live.com/mail/0/deeplink/compose?subject=${s}&body=${c}`;
       case 'yahoo': return `https://compose.mail.yahoo.com/?subject=${s}&body=${c}`;
       default: return `mailto:?subject=${s}&body=${c}`;
@@ -262,7 +279,7 @@ self.NXT = self.NXT || {};
     const corps = `Bonjour,\r\n\r\nVeuillez trouver ci-joint le document « ${sujet} » (${fichierPdf.name}).\r\n\r\nCordialement,\r\n${$('auteur').value.trim()}`;
     const lien = document.createElement('a');
     lien.href = lienMessage($('messagerie').value, sujet, corps);
-    if (lien.protocol === 'mailto:') {
+    if (lien.protocol !== 'https:') {
       setTimeout(() => lien.click(), 800);      // laisse partir le téléchargement
     } else {
       lien.target = '_blank';                   // tout de suite, sinon l'onglet est bloqué comme publicité
@@ -270,7 +287,6 @@ self.NXT = self.NXT || {};
       lien.click();
     }
   });
-  $('b-fermer').addEventListener('click', () => $('d-pdf').close());
 
   $('b-nouveau').addEventListener('click', async () => {
     if (!await confirmer('Commencer un nouveau document ?', "Les photos et les commentaires actuels seront effacés. Vérifie que ton PDF est bien enregistré.", 'Tout effacer')) return;
