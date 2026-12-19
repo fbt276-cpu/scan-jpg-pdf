@@ -1,0 +1,288 @@
+// ============================================================
+// Nom du programme  : NEXXAT_SCAN JPG_PDF — js/app.js
+// Auteur            : ODET François
+// Société           : NEXXAT
+// Copyright         : © NEXXAT - ODET François 2026
+// Version           : v1.0.0
+// Date de création  : 2026-12-19 12:15
+// Langage           : JavaScript (ES2020)
+// Sourcé par        : Claude IA
+// ------------------------------------------------------------
+// Description       : Écran : photos, commentaires, brouillon, génération et partage
+// ------------------------------------------------------------
+// Historique des versions :
+//   v1.0.0 - 2026-12-19 12:15 - Création
+// ============================================================
+self.NXT = self.NXT || {};
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const CHAMPS = ['titre', 'date', 'auteur', 'commentaire'];
+  const photos = [];          // { id, nom, commentaire, largeur, hauteur, octets, url }
+  let occupe = false, stockageActif = true, minuterie = null, urlPdf = null, fichierPdf = null;
+
+  console.info(`NEXXAT - SCAN JPG PDF\n${NXT.STATUT}`);
+  $('version').textContent = NXT.VERSION;
+  $('statut').textContent = NXT.STATUT;
+
+  // ---------- Messages ----------
+  let finMessage = null;
+  function message(texte, duree = 6000) {
+    $('message').textContent = texte;
+    $('message').hidden = false;
+    clearTimeout(finMessage);
+    finMessage = setTimeout(() => { $('message').hidden = true; }, duree);
+  }
+
+  function confirmer(titre, texte, action) {
+    $('t-confirmer').textContent = titre;
+    $('p-confirmer').textContent = texte;
+    $('b-oui').textContent = action;
+    const d = $('d-confirmer');
+    d.returnValue = 'non';
+    d.showModal();
+    return new Promise((ok) => d.addEventListener('close', () => ok(d.returnValue === 'oui'), { once: true }));
+  }
+
+  function aujourdhui() {
+    const d = new Date(), z = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+  }
+
+  // ---------- Brouillon ----------
+  function lireFormulaire() {
+    const r = { format: Number(document.querySelector('input[name=format]:checked').value) };
+    for (const c of CHAMPS) r[c] = $(c).value;
+    return r;
+  }
+
+  function erreurStockage(e) {
+    console.error(e);
+    if (stockageActif) message("Le brouillon ne peut pas être enregistré (mémoire pleine ou navigation privée). Génère le PDF avant de fermer la page.", 12000);
+    stockageActif = false;
+  }
+
+  async function enregistrer() {
+    clearTimeout(minuterie);
+    minuterie = null;
+    if (!stockageActif) return;
+    const rapport = lireFormulaire();
+    rapport.photos = photos.map(({ id, nom, commentaire, largeur, hauteur }) => ({ id, nom, commentaire, largeur, hauteur }));
+    try { await NXT.stockage.ecrireRapport(rapport); } catch (e) { erreurStockage(e); }
+  }
+
+  function modifie() {
+    actualiser();
+    clearTimeout(minuterie);
+    minuterie = setTimeout(enregistrer, 400);
+  }
+
+  // Android peut fermer la page pendant la prise de vue : on enregistre avant de la quitter
+  document.addEventListener('visibilitychange', () => { if (document.hidden && minuterie) enregistrer(); });
+  window.addEventListener('pagehide', () => { if (minuterie) enregistrer(); });
+
+  // ---------- Affichage ----------
+  function actualiser() {
+    const n = photos.length;
+    $('compteur').textContent = n ? `(${n})` : '';
+    const vide = !n && !$('commentaire').value.trim();
+    $('b-generer').disabled = occupe || vide;
+    for (const id of ['b-prendre', 'b-choisir', 'b-nouveau']) $(id).disabled = occupe;
+    if (!occupe) $('etat').textContent = vide ? 'Ajoute une photo ou un commentaire pour commencer.' : '';
+    [...$('photos').children].forEach((li, i) => {
+      li.querySelector('.numero').textContent = `Photo ${i + 1}`;
+      li.querySelector('img').alt = `Photo ${i + 1}`;
+      li.querySelectorAll('button').forEach((b) => { b.disabled = occupe; });
+      li.querySelector('[data-action=monter]').disabled = occupe || i === 0;
+      li.querySelector('[data-action=descendre]').disabled = occupe || i === n - 1;
+    });
+  }
+
+  function apercu(p, img) {
+    if (p.url) URL.revokeObjectURL(p.url);
+    p.url = URL.createObjectURL(new Blob([p.octets], { type: 'image/jpeg' }));
+    img.src = p.url;
+  }
+
+  function afficherPhoto(p) {
+    const li = $('modele-photo').content.firstElementChild.cloneNode(true);
+    li.dataset.id = p.id;
+    const zone = li.querySelector('textarea');
+    zone.value = p.commentaire;
+    zone.addEventListener('input', () => { p.commentaire = zone.value; modifie(); });
+    apercu(p, li.querySelector('img'));
+    $('photos').append(li);
+  }
+
+  // ---------- Photos ----------
+  async function travail(action) {
+    if (occupe) return;
+    occupe = true;
+    actualiser();
+    try { await action(); } finally { occupe = false; actualiser(); }
+  }
+
+  const ajouter = (fichiers) => travail(async () => {
+    const refus = [];
+    for (let i = 0; i < fichiers.length; i++) {
+      $('etat').textContent = `Préparation de la photo ${i + 1} sur ${fichiers.length}…`;
+      const f = fichiers[i];
+      let image;
+      try { image = await NXT.images.preparer(f); } catch (e) { console.warn(f.name, e); refus.push(f.name); continue; }
+      const p = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, nom: f.name, commentaire: '', ...image };
+      if (stockageActif) {
+        try { await NXT.stockage.ecrireImage(p.id, p.octets); } catch (e) { erreurStockage(e); }
+      }
+      photos.push(p);
+      afficherPhoto(p);
+      await enregistrer();
+    }
+    if (refus.length) message(`Format non lu par ce navigateur, photo non ajoutée : ${refus.join(', ')}. Utilise du JPG ou du PNG.`, 12000);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  });
+
+  $('photos').addEventListener('click', async (e) => {
+    const bouton = e.target.closest('button[data-action]');
+    if (!bouton || occupe) return;
+    const li = bouton.closest('li');
+    const i = photos.findIndex((p) => p.id === li.dataset.id);
+    const p = photos[i];
+    switch (bouton.dataset.action) {
+      case 'monter':
+      case 'descendre': {
+        const j = bouton.dataset.action === 'monter' ? i - 1 : i + 1;
+        if (!photos[j]) return;
+        [photos[i], photos[j]] = [photos[j], photos[i]];
+        if (j < i) li.previousElementSibling.before(li); else li.nextElementSibling.after(li);
+        modifie();
+        if (!bouton.disabled) bouton.focus();
+        li.scrollIntoView({ block: 'nearest' });
+        break;
+      }
+      case 'tourner':
+        await travail(async () => {
+          try { Object.assign(p, await NXT.images.tourner(p.octets)); } catch (err) { console.error(err); message("La photo n'a pas pu être tournée."); return; }
+          apercu(p, li.querySelector('img'));
+          if (stockageActif) {
+            try { await NXT.stockage.ecrireImage(p.id, p.octets); } catch (err) { erreurStockage(err); }
+          }
+          await enregistrer();
+        });
+        break;
+      case 'supprimer':
+        if (!await confirmer(`Supprimer la photo ${i + 1} ?`, 'La photo et son commentaire seront retirés du document.', 'Supprimer')) return;
+        photos.splice(photos.indexOf(p), 1);
+        URL.revokeObjectURL(p.url);
+        li.remove();
+        modifie();
+        await enregistrer();
+        if (stockageActif) NXT.stockage.supprimerImage(p.id).catch(erreurStockage);
+        break;
+    }
+  });
+
+  for (const [bouton, champ] of [['b-prendre', 'f-prendre'], ['b-choisir', 'f-choisir']]) {
+    $(bouton).addEventListener('click', () => $(champ).click());
+    $(champ).addEventListener('change', () => {
+      const fichiers = [...$(champ).files];
+      $(champ).value = '';      // permet de reprendre le même fichier
+      if (fichiers.length) ajouter(fichiers);
+    });
+  }
+
+  // Dépôt accepté sur toute la page : un fichier lâché à côté n'ouvre pas la photo à la place de l'application
+  document.addEventListener('dragover', (e) => {
+    if (![...e.dataTransfer.types].includes('Files')) return;
+    e.preventDefault();
+    $('depot').classList.add('survol');
+  });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('depot').classList.remove('survol'); });
+  document.addEventListener('drop', (e) => {
+    if (!e.dataTransfer.files.length) return;
+    e.preventDefault();
+    $('depot').classList.remove('survol');
+    ajouter([...e.dataTransfer.files]);
+  });
+
+  // ---------- PDF ----------
+  $('b-generer').addEventListener('click', () => travail(async () => {
+    $('etat').textContent = 'Fabrication du PDF…';
+    let r;
+    try {
+      r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; });
+    } catch (e) {
+      console.error(e);
+      message("Le PDF n'a pas pu être fabriqué. Essaie avec moins de photos.", 12000);
+      return;
+    }
+    if (urlPdf) URL.revokeObjectURL(urlPdf);
+    fichierPdf = new File([r.blob], r.nom, { type: 'application/pdf' });
+    urlPdf = URL.createObjectURL(fichierPdf);
+    $('a-telecharger').href = $('a-ouvrir').href = urlPdf;
+    $('a-telecharger').download = r.nom;
+    const taille = r.blob.size / 1048576;
+    $('resume').textContent = `${r.nom} : ${r.pages} page${r.pages > 1 ? 's' : ''}, ${taille.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Mo.`;
+    $('avis').hidden = !r.retires;
+    $('avis').textContent = `${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`;
+    const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
+    $('b-partager').hidden = !partage;
+    // Un lien mailto ne peut pas joindre de fichier : proposé sur ordinateur, ou si le partage n'existe pas
+    $('b-email').hidden = $('aide-email').hidden = partage && matchMedia('(pointer: coarse)').matches;
+    $('d-pdf').showModal();
+  }));
+
+  $('b-partager').addEventListener('click', async () => {
+    try { await navigator.share({ files: [fichierPdf], title: fichierPdf.name }); } catch (e) {
+      if (e.name !== 'AbortError') message('Le partage a échoué. Utilise « Télécharger ».');
+    }
+  });
+  $('b-email').addEventListener('click', () => {
+    $('a-telecharger').click();
+    const sujet = $('titre').value.trim() || 'Rapport photo';
+    const corps = `Bonjour,\r\n\r\nVeuillez trouver ci-joint le document « ${sujet} » (${fichierPdf.name}).\r\n\r\nCordialement,\r\n${$('auteur').value.trim()}`;
+    const lien = document.createElement('a');
+    lien.href = `mailto:?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
+    setTimeout(() => lien.click(), 800);      // laisse partir le téléchargement
+  });
+  $('b-fermer').addEventListener('click', () => $('d-pdf').close());
+
+  $('b-nouveau').addEventListener('click', async () => {
+    if (!await confirmer('Commencer un nouveau document ?', "Les photos et les commentaires actuels seront effacés. Vérifie que ton PDF est bien enregistré.", 'Tout effacer')) return;
+    clearTimeout(minuterie);
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    photos.length = 0;
+    $('photos').replaceChildren();
+    $('titre').value = $('commentaire').value = '';      // l'auteur est conservé
+    $('date').value = aujourdhui();
+    if (stockageActif) { try { await NXT.stockage.vider(); } catch (e) { erreurStockage(e); } }
+    await enregistrer();
+    actualiser();
+    window.scrollTo(0, 0);
+  });
+
+  // ---------- Démarrage ----------
+  for (const c of CHAMPS) $(c).addEventListener('input', modifie);
+  document.querySelectorAll('input[name=format]').forEach((r) => r.addEventListener('change', modifie));
+
+  travail(async () => {
+    $('date').value = aujourdhui();
+    try {
+      const { rapport, images } = await NXT.stockage.lire();
+      if (!rapport) return;
+      for (const c of CHAMPS) $(c).value = rapport[c] || '';
+      const choix = document.querySelector(`input[name=format][value="${rapport.format}"]`);
+      if (choix) choix.checked = true;
+      for (const p of rapport.photos) {
+        if (!images.has(p.id)) continue;
+        const photo = { ...p, octets: images.get(p.id) };
+        images.delete(p.id);
+        photos.push(photo);
+        afficherPhoto(photo);
+      }
+      for (const id of images.keys()) await NXT.stockage.supprimerImage(id);   // images sans photo associée
+    } catch (e) { erreurStockage(e); }
+  });
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Mode hors connexion indisponible', e));
+  }
+})();

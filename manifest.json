@@ -1,0 +1,17 @@
+{
+  "id": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/",
+  "name": "NEXXAT Scan JPG PDF",
+  "short_name": "Photos PDF",
+  "description": "Photos commentées réunies dans un PDF, sans envoi sur Internet. © NEXXAT - ODET François 2026",
+  "lang": "fr",
+  "start_url": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/",
+  "scope": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/",
+  "display": "standalone",
+  "background_color": "#16213a",
+  "theme_color": "#16213a",
+  "icons": [
+    { "src": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "https://fbt276-cpu.github.io/nexxat-scan-jpg-pdf/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

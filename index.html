@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!--
+============================================================
+Nom du programme  : NEXXAT_SCAN JPG_PDF
+Auteur            : ODET François
+Société           : NEXXAT
+Copyright         : © NEXXAT - ODET François 2026
+Version           : v1.0.0
+Date de création  : 2026-12-19 12:15
+Langage           : HTML5
+Sourcé par        : Claude IA
+------------------------------------------------------------
+Description       : Photos commentées et commentaire général,
+                    réunis dans un document PDF, sans envoi.
+------------------------------------------------------------
+Historique des versions :
+  v1.0.0 - 2026-12-19 12:15 - Création
+============================================================
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Dépose des photos, commente-les et génère un PDF. Tout reste sur ton appareil.">
+<meta name="theme-color" content="#16213a">
+<meta name="apple-mobile-web-app-title" content="Photos PDF">
+<title>NEXXAT Scan JPG PDF</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bandeau">
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 40" width="140" height="40" role="img" aria-label="NEXXAT"><text x="70" y="30" class="logo-texte" text-anchor="middle"><tspan fill="#ffffff">NEX</tspan><tspan fill="#ff8c00">X</tspan><tspan fill="#ffffff">AT</tspan></text></svg>
+  <span class="version" id="version"></span>
+  <h1>Scan JPG PDF</h1>
+</header>
+
+<main>
+  <section aria-labelledby="t-rapport">
+    <h2 id="t-rapport">Le document</h2>
+    <label for="titre">Titre</label>
+    <input id="titre" type="text" maxlength="150" autocomplete="off" placeholder="Rapport photo">
+    <div class="duo">
+      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><label for="auteur">Auteur</label><input id="auteur" type="text" maxlength="80" autocomplete="name"></div>
+    </div>
+    <label for="commentaire">Commentaire général</label>
+    <textarea id="commentaire" rows="4"></textarea>
+  </section>
+
+  <section aria-labelledby="t-photos">
+    <h2 id="t-photos">Photos <span id="compteur"></span></h2>
+    <div class="depot" id="depot">
+      <div class="duo">
+        <button type="button" class="principal" id="b-prendre">Prendre une photo</button>
+        <button type="button" id="b-choisir">Choisir des photos</button>
+      </div>
+      <p class="aide souris">ou glisse-les ici</p>
+      <input id="f-prendre" type="file" accept="image/*" capture="environment" hidden>
+      <input id="f-choisir" type="file" accept="image/*" multiple hidden>
+    </div>
+    <ol id="photos"></ol>
+  </section>
+
+  <section aria-labelledby="t-pdf">
+    <h2 id="t-pdf">Le PDF</h2>
+    <fieldset>
+      <legend>Photos par page</legend>
+      <label class="choix"><input type="radio" name="format" value="2" checked> 2 par page</label>
+      <label class="choix"><input type="radio" name="format" value="1"> 1 grande par page</label>
+    </fieldset>
+    <button type="button" class="principal large" id="b-generer" disabled>Générer le PDF</button>
+    <p class="aide" id="etat" role="status">Ajoute une photo ou un commentaire pour commencer.</p>
+    <button type="button" class="discret" id="b-nouveau">Nouveau document</button>
+  </section>
+  <p class="aide">Tes photos et tes textes restent sur cet appareil : rien n'est envoyé sur Internet. Un brouillon est gardé dans ce navigateur.</p>
+</main>
+
+<footer id="statut"></footer>
+<div id="message" role="alert" hidden></div>
+
+<dialog id="d-pdf" aria-labelledby="t-pret">
+  <h2 id="t-pret">Ton PDF est prêt</h2>
+  <p id="resume"></p>
+  <p id="avis" class="avis" hidden></p>
+  <button type="button" class="principal large" id="b-partager" hidden>Partager ou envoyer par e-mail</button>
+  <a class="bouton large" id="a-telecharger">Télécharger</a>
+  <a class="bouton large" id="a-ouvrir" target="_blank" rel="noopener">Ouvrir</a>
+  <button type="button" class="large" id="b-email" hidden>Préparer un e-mail</button>
+  <p id="aide-email" class="aide" hidden>Le PDF est téléchargé et ton logiciel de messagerie s’ouvre : il reste à joindre le fichier.</p>
+  <button type="button" class="discret" id="b-fermer">Fermer</button>
+</dialog>
+
+<dialog id="d-confirmer" aria-labelledby="t-confirmer">
+  <h2 id="t-confirmer"></h2>
+  <p id="p-confirmer"></p>
+  <form method="dialog" class="duo">
+    <button value="non">Annuler</button>
+    <button value="oui" class="danger" id="b-oui"></button>
+  </form>
+</dialog>
+
+<template id="modele-photo">
+  <li class="photo">
+    <div class="vignette"><img alt=""></div>
+    <div class="contenu">
+      <label><span class="numero"></span><textarea rows="3" placeholder="Commentaire de la photo"></textarea></label>
+      <div class="outils">
+        <button type="button" data-action="monter" aria-label="Monter">↑</button>
+        <button type="button" data-action="descendre" aria-label="Descendre">↓</button>
+        <button type="button" data-action="tourner">Tourner</button>
+        <button type="button" data-action="supprimer" class="danger">Supprimer</button>
+      </div>
+    </div>
+  </li>
+</template>
+
+<script src="js/config.js" defer></script>
+<script src="js/storage.js" defer></script>
+<script src="js/images.js" defer></script>
+<script src="lib/jspdf.umd.min.js" defer></script>
+<script src="js/polices.js" defer></script>
+<script src="js/pdf.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
