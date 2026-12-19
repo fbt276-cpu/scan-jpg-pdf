@@ -8,7 +8,7 @@ Nom du programme  : NEXXAT_SCAN JPG_PDF
 Auteur            : ODET François
 Société           : NEXXAT
 Copyright         : © NEXXAT - ODET François 2026
-Version           : v1.0.0
+Version           : v1.1.0
 Date de création  : 2026-12-19 12:15
 Langage           : HTML5
 Sourcé par        : Claude IA
@@ -17,6 +17,7 @@ Description       : Photos commentées et commentaire général,
                     réunis dans un document PDF, sans envoi.
 ------------------------------------------------------------
 Historique des versions :
+  v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
   v1.0.0 - 2026-12-19 12:15 - Création
 ============================================================
 -->
@@ -89,8 +90,17 @@ Historique des versions :
   <button type="button" class="principal large" id="b-partager" hidden>Partager ou envoyer par e-mail</button>
   <a class="bouton large" id="a-telecharger">Télécharger</a>
   <a class="bouton large" id="a-ouvrir" target="_blank" rel="noopener">Ouvrir</a>
-  <button type="button" class="large" id="b-email" hidden>Préparer un e-mail</button>
-  <p id="aide-email" class="aide" hidden>Le PDF est téléchargé et ton logiciel de messagerie s’ouvre : il reste à joindre le fichier.</p>
+  <div id="zone-email" hidden>
+    <label for="messagerie">Messagerie</label>
+    <select id="messagerie">
+      <option value="gmail">Gmail</option>
+      <option value="outlook">Outlook.com</option>
+      <option value="yahoo">Yahoo Mail</option>
+      <option value="appareil">Application par défaut de l'appareil</option>
+    </select>
+    <button type="button" class="large" id="b-email">Préparer un e-mail</button>
+    <p class="aide">Le PDF est téléchargé et un message prérempli s'ouvre : il reste à joindre le fichier.</p>
+  </div>
   <button type="button" class="discret" id="b-fermer">Fermer</button>
 </dialog>
 

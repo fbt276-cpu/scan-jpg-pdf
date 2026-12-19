@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.0.0
+// Version           : v1.1.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
 // Description       : Écran : photos, commentaires, brouillon, génération et partage
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
 self.NXT = self.NXT || {};
@@ -226,7 +227,7 @@ self.NXT = self.NXT || {};
     const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
     $('b-partager').hidden = !partage;
     // Un lien mailto ne peut pas joindre de fichier : proposé sur ordinateur, ou si le partage n'existe pas
-    $('b-email').hidden = $('aide-email').hidden = partage && matchMedia('(pointer: coarse)').matches;
+    $('zone-email').hidden = partage && matchMedia('(pointer: coarse)').matches;
     $('d-pdf').showModal();
   }));
 
@@ -235,13 +236,39 @@ self.NXT = self.NXT || {};
       if (e.name !== 'AbortError') message('Le partage a échoué. Utilise « Télécharger ».');
     }
   });
+  // ---------- E-mail ----------
+  const CLE_MESSAGERIE = 'nexxat.scan_jpg_pdf.messagerie';
+  try {
+    const choix = localStorage.getItem(CLE_MESSAGERIE);
+    if ([...$('messagerie').options].some((o) => o.value === choix)) $('messagerie').value = choix;
+  } catch { /* stockage refusé : Gmail reste proposé */ }
+  $('messagerie').addEventListener('change', () => {
+    try { localStorage.setItem(CLE_MESSAGERIE, $('messagerie').value); } catch { /* choix non mémorisé */ }
+  });
+
+  function lienMessage(messagerie, sujet, corps) {
+    const s = encodeURIComponent(sujet), c = encodeURIComponent(corps);
+    switch (messagerie) {
+      case 'gmail': return `https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`;
+      case 'outlook': return `https://outlook.live.com/mail/0/deeplink/compose?subject=${s}&body=${c}`;
+      case 'yahoo': return `https://compose.mail.yahoo.com/?subject=${s}&body=${c}`;
+      default: return `mailto:?subject=${s}&body=${c}`;
+    }
+  }
+
   $('b-email').addEventListener('click', () => {
     $('a-telecharger').click();
     const sujet = $('titre').value.trim() || 'Rapport photo';
     const corps = `Bonjour,\r\n\r\nVeuillez trouver ci-joint le document « ${sujet} » (${fichierPdf.name}).\r\n\r\nCordialement,\r\n${$('auteur').value.trim()}`;
     const lien = document.createElement('a');
-    lien.href = `mailto:?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(corps)}`;
-    setTimeout(() => lien.click(), 800);      // laisse partir le téléchargement
+    lien.href = lienMessage($('messagerie').value, sujet, corps);
+    if (lien.protocol === 'mailto:') {
+      setTimeout(() => lien.click(), 800);      // laisse partir le téléchargement
+    } else {
+      lien.target = '_blank';                   // tout de suite, sinon l'onglet est bloqué comme publicité
+      lien.rel = 'noopener';
+      lien.click();
+    }
   });
   $('b-fermer').addEventListener('click', () => $('d-pdf').close());
 
@@ -283,6 +310,6 @@ self.NXT = self.NXT || {};
   });
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Mode hors connexion indisponible', e));
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('Mode hors connexion indisponible', e));
   }
 })();

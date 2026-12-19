@@ -3,7 +3,7 @@
    Auteur            : ODET François
    Société           : NEXXAT
    Copyright         : © NEXXAT - ODET François 2026
-   Version           : v1.0.0
+   Version           : v1.1.0
    Date de création  : 2026-12-19 12:15
    Langage           : CSS3
    Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
    Description       : Présentation, téléphone d'abord, clair et sombre
    ------------------------------------------------------------
    Historique des versions :
+     v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
      v1.0.0 - 2026-12-19 12:15 - Création
    ============================================================ */
 @font-face { font-family: 'Orbitron'; src: url('../assets/fonts/Orbitron.ttf'); font-weight: 400 900; font-display: block; }
@@ -40,7 +41,7 @@ section { background: var(--carte); border: 1px solid var(--trait); border-radiu
 h2 { margin: 0 0 12px; font-size: 20px; }
 #compteur { color: var(--doux); font-weight: 400; }
 label, legend { display: block; font-weight: 600; margin-bottom: 4px; padding: 0; }
-input[type=text], input[type=date], textarea { width: 100%; font: inherit; color: inherit; background: var(--carte);
+input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; color: inherit; background: var(--carte);
   border: 1px solid var(--trait); border-radius: 6px; padding: 10px; margin-bottom: 12px; min-height: 46px; }
 textarea { resize: vertical; display: block; }
 .duo { display: flex; gap: 12px; }
@@ -83,4 +84,5 @@ footer { text-align: center; font-size: 13px; background: var(--nuit); color: #c
 dialog { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--trait); border-radius: 12px; padding: 20px; background: var(--carte); color: var(--texte); }
 dialog::backdrop { background: rgb(10 15 28 / .6); }
 dialog p { overflow-wrap: anywhere; }
+#zone-email { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 12px; }
 .avis { background: var(--avis); border-radius: 6px; padding: 10px; }
