@@ -3,7 +3,7 @@
    Auteur            : ODET François
    Société           : NEXXAT
    Copyright         : © NEXXAT - ODET François 2026
-   Version           : v1.1.0
+   Version           : v1.2.0
    Date de création  : 2026-12-19 12:15
    Langage           : CSS3
    Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
    Description       : Présentation, téléphone d'abord, clair et sombre
    ------------------------------------------------------------
    Historique des versions :
+     v1.2.0 - 2026-12-21 20:55 - Roue dentée, Paramètres, notice d'utilisation
      v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
      v1.0.0 - 2026-12-19 12:15 - Création
    ============================================================ */
@@ -86,3 +87,24 @@ dialog::backdrop { background: rgb(10 15 28 / .6); }
 dialog p { overflow-wrap: anywhere; }
 #zone-email { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 12px; }
 .avis { background: var(--avis); border-radius: 6px; padding: 10px; }
+
+/* Paramètres (roue dentée) et notice d'utilisation */
+.engrenage { flex: none; min-width: 46px; padding: 8px; margin-right: -8px; border: 0; background: none; color: #ffffff; }
+.roue { display: block; width: 26px; height: 26px; }
+@media (max-width: 400px) { h1 { font-size: 14px; } .bandeau { gap: 8px; } }
+dialog h3 { margin: 16px 0 8px; font-size: 17px; }
+.bloc { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 4px; }
+#etat-licence { margin-top: 0; }
+.libelle { display: block; font-weight: 600; margin-bottom: 4px; }
+.apercu-logo { display: flex; align-items: center; justify-content: center; height: 90px; margin-bottom: 8px;
+  background: #ffffff; border: 1px solid var(--trait); border-radius: 6px; padding: 8px; }
+.apercu-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+#cle { font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere; }
+dialog.notice { width: min(680px, calc(100vw - 32px)); }
+.notice table { width: 100%; border-collapse: collapse; margin: 0 0 8px; font-size: 14px; }
+.notice th, .notice td { border: 1px solid var(--trait); padding: 6px 8px; text-align: left; vertical-align: top; }
+.notice th { background: var(--fond); }
+.notice td:first-child { width: 34%; font-weight: 600; }
+#zone-logo { margin-bottom: 16px; }
+.notice #b-fermer-notice { position: sticky; bottom: 0; margin: 16px 0 0; box-shadow: 0 -8px 12px var(--carte); }
+#non-pris { margin: 0 0 16px; }

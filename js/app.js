@@ -3,14 +3,16 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.2.0
+// Version           : v1.3.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
 // ------------------------------------------------------------
-// Description       : Écran : photos, commentaires, brouillon, génération et partage
+// Description       : Écran : photos, commentaires, brouillon, génération, partage, paramètres
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.3.0 - 2026-12-21 20:55 - Paramètres, notice, version Pro (logo par licence), 1 photo par page par défaut,
+//                               demande de clé par e-mail, iPhone et iPad exclus (avertissement)
 //   v1.2.0 - 2026-12-19 13:58 - Messagerie aussi sur téléphone, échec du partage signalé
 //   v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
 //   v1.0.0 - 2026-12-19 12:15 - Création
@@ -25,6 +27,9 @@ self.NXT = self.NXT || {};
   console.info(`NEXXAT - SCAN JPG PDF\n${NXT.STATUT}`);
   $('version').textContent = NXT.VERSION;
   $('statut').textContent = NXT.STATUT;
+  // iPhone et iPad exclus (décision du 2026-12-21) : avertissement permanent, l'application reste utilisable
+  // (l'iPad récent se présente comme un Mac : on le reconnaît à son écran tactile)
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) $('non-pris').hidden = false;
 
   // ---------- Messages ----------
   let finMessage = null;
@@ -211,8 +216,11 @@ self.NXT = self.NXT || {};
   $('b-generer').addEventListener('click', () => travail(async () => {
     $('etat').textContent = 'Fabrication du PDF…';
     let r;
+    // Version Pro : logo du client seulement si la licence est valable aujourd'hui
+    const licence = NXT.licence.etat();
+    const logoClient = licence.valide ? NXT.licence.logo() : null;
     try {
-      r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; });
+      r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; }, logoClient);
     } catch (e) {
       console.error(e);
       message("Le PDF n'a pas pu être fabriqué. Essaie avec moins de photos.", 12000);
@@ -225,8 +233,11 @@ self.NXT = self.NXT || {};
     $('a-telecharger').download = r.nom;
     const taille = r.blob.size / 1048576;
     $('resume').textContent = `${r.nom} : ${r.pages} page${r.pages > 1 ? 's' : ''}, ${taille.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Mo.`;
-    $('avis').hidden = !r.retires;
-    $('avis').textContent = `${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`;
+    const avis = [];
+    if (r.retires) avis.push(`${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`);
+    if (!licence.valide && licence.d && NXT.licence.logo()) avis.push(`${licence.raison} Le PDF porte le logo NEXXAT.`);
+    $('avis').hidden = !avis.length;
+    $('avis').textContent = avis.join(' ');
     const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
     $('b-partager').hidden = !partage;
     $('d-pdf').showModal();
@@ -257,19 +268,33 @@ self.NXT = self.NXT || {};
     try { localStorage.setItem(CLE_MESSAGERIE, $('messagerie').value); } catch { /* choix non mémorisé */ }
   });
 
-  function lienMessage(messagerie, sujet, corps) {
-    const s = encodeURIComponent(sujet), c = encodeURIComponent(corps);
+  // destinataire : vide pour l'envoi du PDF (choisi dans la messagerie), adresse NEXXAT pour une demande de clé
+  function lienMessage(messagerie, sujet, corps, destinataire = '') {
+    const s = encodeURIComponent(sujet), c = encodeURIComponent(corps), a = encodeURIComponent(destinataire);
+    const pour = destinataire ? `&to=${a}` : '';
     switch (messagerie) {
       case 'gmail':
         // Android : application Gmail directement, sinon Gmail dans le navigateur
         if (/Android/i.test(navigator.userAgent)) {
-          const site = encodeURIComponent(`https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`);
-          return `intent:?subject=${s}&body=${c}#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${site};end`;
+          const site = encodeURIComponent(`https://mail.google.com/mail/?view=cm&fs=1${pour}&su=${s}&body=${c}`);
+          return `intent:${a}?subject=${s}&body=${c}#Intent;scheme=mailto;package=com.google.android.gm;S.browser_fallback_url=${site};end`;
         }
-        return `https://mail.google.com/mail/?view=cm&fs=1&su=${s}&body=${c}`;
-      case 'outlook': return `https://outlook.live.com/mail/0/deeplink/compose?subject=${s}&body=${c}`;
-      case 'yahoo': return `https://compose.mail.yahoo.com/?subject=${s}&body=${c}`;
-      default: return `mailto:?subject=${s}&body=${c}`;
+        return `https://mail.google.com/mail/?view=cm&fs=1${pour}&su=${s}&body=${c}`;
+      case 'outlook': return `https://outlook.live.com/mail/0/deeplink/compose?subject=${s}&body=${c}${pour}`;
+      case 'yahoo': return `https://compose.mail.yahoo.com/?subject=${s}&body=${c}${pour}`;
+      default: return `mailto:${a}?subject=${s}&body=${c}`;
+    }
+  }
+
+  function ouvrirMessage(href, attente = 0) {
+    const lien = document.createElement('a');
+    lien.href = href;
+    if (lien.protocol !== 'https:') {
+      setTimeout(() => lien.click(), attente);  // laisse partir un éventuel téléchargement
+    } else {
+      lien.target = '_blank';                   // tout de suite, sinon l'onglet est bloqué comme publicité
+      lien.rel = 'noopener';
+      lien.click();
     }
   }
 
@@ -277,15 +302,17 @@ self.NXT = self.NXT || {};
     $('a-telecharger').click();
     const sujet = $('titre').value.trim() || 'Rapport photo';
     const corps = `Bonjour,\r\n\r\nVeuillez trouver ci-joint le document « ${sujet} » (${fichierPdf.name}).\r\n\r\nCordialement,\r\n${$('auteur').value.trim()}`;
-    const lien = document.createElement('a');
-    lien.href = lienMessage($('messagerie').value, sujet, corps);
-    if (lien.protocol !== 'https:') {
-      setTimeout(() => lien.click(), 800);      // laisse partir le téléchargement
-    } else {
-      lien.target = '_blank';                   // tout de suite, sinon l'onglet est bloqué comme publicité
-      lien.rel = 'noopener';
-      lien.click();
-    }
+    ouvrirMessage(lienMessage($('messagerie').value, sujet, corps), 800);
+  });
+
+  // Demande d'une clé de la version Pro : message prérempli vers NEXXAT, dans la messagerie choisie (Gmail par défaut)
+  $('b-demander').hidden = !NXT.EMAIL_LICENCE;
+  $('b-demander').addEventListener('click', () => {
+    const sujet = 'Demande de clé de licence - Scan JPG PDF (version Pro)';
+    const corps = 'Bonjour,\r\n\r\nJe souhaite une clé de licence pour la version Pro de Scan JPG PDF (mon logo dans les PDF).\r\n\r\n'
+      + 'Société ou nom du titulaire : \r\nDurée souhaitée : \r\n\r\n'
+      + `Cordialement,\r\n${$('auteur').value.trim()}`;
+    ouvrirMessage(lienMessage($('messagerie').value, sujet, corps, NXT.EMAIL_LICENCE));
   });
 
   $('b-nouveau').addEventListener('click', async () => {
@@ -296,10 +323,63 @@ self.NXT = self.NXT || {};
     $('photos').replaceChildren();
     $('titre').value = $('commentaire').value = '';      // l'auteur est conservé
     $('date').value = aujourdhui();
+    document.querySelector('input[name=format][value="1"]').checked = true;   // réglage de départ
     if (stockageActif) { try { await NXT.stockage.vider(); } catch (e) { erreurStockage(e); } }
     await enregistrer();
     actualiser();
     window.scrollTo(0, 0);
+  });
+
+  // ---------- Paramètres et notice ----------
+  function afficherParametres() {
+    const e = NXT.licence.etat(), logo = NXT.licence.logo();
+    $('etat-licence').textContent = NXT.licence.resume(e);
+    $('zone-logo').hidden = !e.valide;
+    $('b-logo').textContent = logo ? 'Changer de logo' : 'Choisir un logo';
+    $('b-logo-nexxat').hidden = !logo;
+    if (logo) $('img-logo').src = logo.url;
+    $('img-logo').hidden = !logo;
+    $('b-retirer-licence').hidden = !NXT.licence.presente();
+  }
+
+  $('b-parametres').addEventListener('click', () => { afficherParametres(); $('d-parametres').showModal(); });
+  $('b-fermer-parametres').addEventListener('click', () => $('d-parametres').close());
+  for (const id of ['b-notice', 'b-notice-bas']) {
+    $(id).addEventListener('click', () => { $('d-notice').showModal(); $('d-notice').scrollTop = 0; });
+  }
+  $('b-fermer-notice').addEventListener('click', () => $('d-notice').close());
+
+  $('b-activer').addEventListener('click', () => {
+    try {
+      const e = NXT.licence.enregistrer($('cle').value);
+      $('cle').value = '';
+      afficherParametres();
+      message(`Licence ${e.d.numero} activée.${NXT.licence.logo() ? '' : ' Choisis maintenant ton logo.'}`);
+    } catch (err) { message(err.message, 10000); }
+  });
+
+  $('b-retirer-licence').addEventListener('click', async () => {
+    if (!await confirmer('Retirer la licence ?', "Le PDF reprendra le logo NEXXAT sur cet appareil. Garde ta clé pour l'activer plus tard.", 'Retirer')) return;
+    NXT.licence.retirer();
+    afficherParametres();
+  });
+
+  $('b-logo').addEventListener('click', () => $('f-logo').click());
+  $('f-logo').addEventListener('change', async () => {
+    const fichier = $('f-logo').files[0];
+    $('f-logo').value = '';
+    if (!fichier) return;
+    try {
+      await NXT.licence.enregistrerLogo(fichier);
+      afficherParametres();
+      message('Logo enregistré : il apparaîtra dans les prochains PDF.');
+    } catch (err) { console.warn(err); message(err.message, 10000); }
+  });
+
+  $('b-logo-nexxat').addEventListener('click', async () => {
+    if (!await confirmer('Revenir au logo NEXXAT ?', 'Ton logo est retiré de cet appareil. La licence reste active.', 'Revenir')) return;
+    NXT.licence.retirerLogo();
+    afficherParametres();
   });
 
   // ---------- Démarrage ----------

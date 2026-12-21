@@ -8,7 +8,7 @@ Nom du programme  : NEXXAT_SCAN JPG_PDF
 Auteur            : ODET François
 Société           : NEXXAT
 Copyright         : © NEXXAT - ODET François 2026
-Version           : v1.2.0
+Version           : v1.3.0
 Date de création  : 2026-12-19 12:15
 Langage           : HTML5
 Sourcé par        : Claude IA
@@ -17,6 +17,9 @@ Description       : Photos commentées et commentaire général,
                     réunis dans un document PDF, sans envoi.
 ------------------------------------------------------------
 Historique des versions :
+  v1.3.0 - 2026-12-21 20:55 - Paramètres (roue dentée), notice d'utilisation, version Pro
+                              (logo personnalisé par clé de licence), 1 photo par page par défaut,
+                              demande de clé par e-mail, iPhone et iPad exclus
   v1.2.0 - 2026-12-19 13:58 - Messagerie aussi sur téléphone, échec du partage signalé
   v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
   v1.0.0 - 2026-12-19 12:15 - Création
@@ -38,9 +41,13 @@ Historique des versions :
   <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 40" width="140" height="40" role="img" aria-label="NEXXAT"><text x="70" y="30" class="logo-texte" text-anchor="middle"><tspan fill="#ffffff">NEX</tspan><tspan fill="#ff8c00">X</tspan><tspan fill="#ffffff">AT</tspan></text></svg>
   <span class="version" id="version"></span>
   <h1>Scan JPG PDF</h1>
+  <button type="button" class="engrenage" id="b-parametres" aria-label="Paramètres" title="Paramètres">
+    <svg class="roue" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="12" cy="12" r="7.6"/><rect x="10" y="1.2" width="4" height="5" rx="1"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(45 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(90 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(135 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(180 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(225 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(270 12 12)"/><rect x="10" y="1.2" width="4" height="5" rx="1" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="3.2" fill="#16213a"/></svg>
+  </button>
 </header>
 
 <main>
+  <p id="non-pris" class="avis" role="alert" hidden>L'iPhone et l'iPad ne sont pas pris en charge : le bon fonctionnement n'y est pas garanti. Utilise un téléphone Android ou un ordinateur.</p>
   <section aria-labelledby="t-rapport">
     <h2 id="t-rapport">Le document</h2>
     <label for="titre">Titre</label>
@@ -71,14 +78,15 @@ Historique des versions :
     <h2 id="t-pdf">Le PDF</h2>
     <fieldset>
       <legend>Photos par page</legend>
-      <label class="choix"><input type="radio" name="format" value="2" checked> 2 par page</label>
-      <label class="choix"><input type="radio" name="format" value="1"> 1 grande par page</label>
+      <label class="choix"><input type="radio" name="format" value="1" checked> 1 grande par page</label>
+      <label class="choix"><input type="radio" name="format" value="2"> 2 par page</label>
     </fieldset>
     <button type="button" class="principal large" id="b-generer" disabled>Générer le PDF</button>
     <p class="aide" id="etat" role="status">Ajoute une photo ou un commentaire pour commencer.</p>
     <button type="button" class="discret" id="b-nouveau">Nouveau document</button>
   </section>
   <p class="aide">Tes photos et tes textes restent sur cet appareil : rien n'est envoyé sur Internet. Un brouillon est gardé dans ce navigateur.</p>
+  <button type="button" class="discret" id="b-notice-bas">Notice d'utilisation</button>
 </main>
 
 <footer id="statut"></footer>
@@ -103,6 +111,106 @@ Historique des versions :
     <p class="aide">Le PDF est téléchargé et un message prérempli s'ouvre : il reste à joindre le fichier.</p>
   </div>
   <button type="button" class="discret" id="b-fermer">Fermer</button>
+</dialog>
+
+<dialog id="d-parametres" aria-labelledby="t-parametres">
+  <h2 id="t-parametres">Paramètres</h2>
+  <button type="button" class="large" id="b-notice">Notice d'utilisation</button>
+  <div class="bloc">
+    <h3>Version Pro : ton logo dans le PDF</h3>
+    <p id="etat-licence"></p>
+    <div id="zone-logo" hidden>
+      <span class="libelle">Logo du PDF</span>
+      <div class="apercu-logo"><img id="img-logo" alt="Logo du PDF"></div>
+      <button type="button" class="principal large" id="b-logo">Choisir un logo</button>
+      <input id="f-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <button type="button" class="large" id="b-logo-nexxat" hidden>Revenir au logo NEXXAT</button>
+      <p class="aide">PNG, JPG ou WebP, 10 Mo au plus. Le copyright NEXXAT reste en bas des pages.</p>
+    </div>
+    <label for="cle">Clé de licence</label>
+    <textarea id="cle" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="NXL1…"></textarea>
+    <button type="button" class="large" id="b-activer">Activer la clé</button>
+    <button type="button" class="large" id="b-demander">Demander une clé par e-mail</button>
+    <button type="button" class="discret" id="b-retirer-licence" hidden>Retirer la licence de cet appareil</button>
+  </div>
+  <button type="button" class="discret" id="b-fermer-parametres">Fermer</button>
+</dialog>
+
+<dialog id="d-notice" class="notice" aria-labelledby="t-notice">
+  <h2 id="t-notice">Notice d'utilisation</h2>
+
+  <h3>1. Remplir le document</h3>
+  <p>Saisis le titre, la date, l'auteur et le commentaire général. Tout est facultatif : il faut seulement au moins une photo ou un commentaire général pour fabriquer le PDF.</p>
+
+  <h3>2. Ajouter les photos</h3>
+  <table>
+    <tr><th>Bouton</th><th>Effet</th></tr>
+    <tr><td>Prendre une photo</td><td>ouvre l'appareil photo du téléphone</td></tr>
+    <tr><td>Choisir des photos</td><td>prend une ou plusieurs photos dans la galerie ou les dossiers ; sur ordinateur, tu peux aussi les glisser sur la page</td></tr>
+    <tr><td>↑ et ↓</td><td>changent l'ordre des photos</td></tr>
+    <tr><td>Tourner</td><td>fait tourner la photo d'un quart de tour</td></tr>
+    <tr><td>Supprimer</td><td>retire la photo et son commentaire, après confirmation</td></tr>
+  </table>
+  <p>Écris le commentaire de chaque photo dans la case prévue pour elle.</p>
+
+  <h3>3. Générer le PDF</h3>
+  <p>Choisis « 1 grande par page » (réglage de départ) ou « 2 par page », puis touche « Générer le PDF ». Le PDF contient le logo, le titre, un tableau (date, auteur, nombre de photos), le commentaire général, puis les photos numérotées avec leur commentaire.</p>
+
+  <h3>4. Envoyer le PDF</h3>
+  <table>
+    <tr><th>Bouton</th><th>Effet</th></tr>
+    <tr><td>Partager ou envoyer par e-mail</td><td>ouvre le partage du téléphone, PDF déjà joint (seulement si l'appareil le permet)</td></tr>
+    <tr><td>Télécharger</td><td>enregistre le PDF dans les téléchargements</td></tr>
+    <tr><td>Ouvrir</td><td>affiche le PDF</td></tr>
+    <tr><td>Préparer un e-mail</td><td>télécharge le PDF et ouvre un message prérempli dans la messagerie choisie (Gmail par défaut) ; il reste à joindre le fichier</td></tr>
+  </table>
+
+  <h3>5. Brouillon et confidentialité</h3>
+  <p>Le travail est gardé automatiquement dans ce navigateur, même si tu fermes la page. Rien n'est envoyé sur Internet : photos et textes restent sur l'appareil. « Nouveau document » efface les photos et les textes, et garde l'auteur.</p>
+
+  <h3>6. Installer sur le téléphone</h3>
+  <table>
+    <tr><th>Téléphone</th><th>Marche à suivre</th></tr>
+    <tr><td>Android</td><td>menu ⋮ de Chrome ou ≡ de Samsung Internet, « Ajouter à l'écran d'accueil »</td></tr>
+  </table>
+
+  <h3>7. Limites d'utilisation</h3>
+  <table>
+    <tr><th>Sujet</th><th>Limite</th></tr>
+    <tr><td>Android</td><td>Android 10 ou plus récent, avec Chrome ou Samsung Internet à jour. Essayée sur un vrai téléphone avec Samsung Internet.</td></tr>
+    <tr><td>iPhone, iPad</td><td>non pris en charge. Un avertissement s'affiche en haut de la page.</td></tr>
+    <tr><td>Ordinateur</td><td>Windows 10 ou 11, macOS ou Linux, avec Chrome, Edge ou Firefox à jour, ou Safari 16 et plus. Le partage n'existe pas sous Firefox ni sous Linux : utilise « Préparer un e-mail ».</td></tr>
+    <tr><td>Navigateur ancien</td><td>non pris en charge : Internet Explorer, Chrome et Edge avant la version 100, Firefox avant la version 100, Safari avant la version 16. Si une fonction indispensable manque, un message le signale.</td></tr>
+    <tr><td>Photos</td><td>JPG, PNG ou WebP. HEIC seulement si le navigateur sait le lire. Chaque photo est réduite à 1 800 pixels. 50 photos au plus par PDF conseillées.</td></tr>
+    <tr><td>Textes</td><td>lettres latines, accents compris. Les émojis sont retirés du PDF.</td></tr>
+    <tr><td>Internet</td><td>nécessaire à la première ouverture et pour Gmail, Outlook.com ou Yahoo Mail ; le reste marche sans connexion.</td></tr>
+    <tr><td>Envoi</td><td>aucun envoi automatique : le PDF part par ta messagerie.</td></tr>
+    <tr><td>Brouillon</td><td>un seul à la fois, propre à chaque navigateur ; perdu si les données du navigateur sont effacées ; aucun en navigation privée.</td></tr>
+  </table>
+
+  <h3>8. Version Pro : ton logo dans le PDF</h3>
+  <p>La version Pro remplace le logo NEXXAT, en haut de la première page du PDF, par le logo de ton entreprise. Le reste du PDF ne change pas : la mention « © NEXXAT - ODET François » reste en bas de chaque page.</p>
+  <table>
+    <tr><th>Étape</th><th>Action</th></tr>
+    <tr><td>Obtenir une clé</td><td>roue dentée ⚙, « Demander une clé par e-mail » : un message prérempli s'ouvre dans ta messagerie (celle choisie pour les PDF, Gmail par défaut) ; complète-le et envoie-le</td></tr>
+    <tr><td>Activer</td><td>roue dentée ⚙, colle la clé reçue, puis « Activer la clé »</td></tr>
+    <tr><td>Choisir le logo</td><td>« Choisir un logo » : PNG, JPG ou WebP, 10 Mo au plus, fond transparent conseillé (PNG). Il est réduit pour tenir dans 5 cm × 1,6 cm.</td></tr>
+    <tr><td>Revenir au logo NEXXAT</td><td>« Revenir au logo NEXXAT » ; la licence reste active</td></tr>
+    <tr><td>Fin de la licence</td><td>le logo NEXXAT revient tout seul ; ton logo est gardé et revient dès qu'une nouvelle clé est activée</td></tr>
+  </table>
+  <p>La clé et le logo restent sur l'appareil : active-les sur chaque appareil et dans chaque navigateur utilisés.</p>
+
+  <h3>9. En cas de problème</h3>
+  <table>
+    <tr><th>Message ou constat</th><th>Solution</th></tr>
+    <tr><td>Le partage a échoué, ou rien ne s'ouvre</td><td>utilise « Préparer un e-mail », puis joins le PDF téléchargé</td></tr>
+    <tr><td>Format non lu</td><td>utilise une photo JPG ou PNG</td></tr>
+    <tr><td>Le brouillon ne peut pas être enregistré</td><td>quitte la navigation privée ou libère de la place ; génère le PDF avant de fermer</td></tr>
+    <tr><td>Caractères non imprimables</td><td>les émojis sont retirés du PDF</td></tr>
+    <tr><td>Clé refusée</td><td>colle la clé en entier, sans rien ajouter ; une clé faite pour une autre application NEXXAT ne marche pas ici</td></tr>
+    <tr><td>La licence a pris fin</td><td>demande une nouvelle clé : « Demander une clé par e-mail »</td></tr>
+  </table>
+  <button type="button" class="principal large" id="b-fermer-notice">Fermer</button>
 </dialog>
 
 <dialog id="d-confirmer" aria-labelledby="t-confirmer">
@@ -134,6 +242,8 @@ Historique des versions :
 <script src="js/images.js" defer></script>
 <script src="lib/jspdf.umd.min.js" defer></script>
 <script src="js/polices.js" defer></script>
+<script src="lib/nacl-fast.min.js" defer></script>
+<script src="js/licence.js" defer></script>
 <script src="js/pdf.js" defer></script>
 <script src="js/app.js" defer></script>
 </body>

@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.0.0
+// Version           : v1.1.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
 // Description       : Service worker : l'application fonctionne sans Internet une fois ouverte
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.1.0 - 2026-12-21 20:55 - Vérification des licences (tweetnacl) gardée hors connexion
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
 importScripts('js/config.js');
@@ -19,8 +20,8 @@ const PREFIXE = 'nexxat-scan-jpg-pdf-';
 const CACHE = PREFIXE + NXT.VERSION;
 const FICHIERS = [
   './', 'index.html', 'manifest.json', 'css/style.css',
-  'js/config.js', 'js/storage.js', 'js/images.js', 'js/polices.js', 'js/pdf.js', 'js/app.js',
-  'lib/jspdf.umd.min.js', 'assets/fonts/Orbitron.ttf',
+  'js/config.js', 'js/storage.js', 'js/images.js', 'js/polices.js', 'js/licence.js', 'js/pdf.js', 'js/app.js',
+  'lib/jspdf.umd.min.js', 'lib/nacl-fast.min.js', 'assets/fonts/Orbitron.ttf',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'
 ];
 

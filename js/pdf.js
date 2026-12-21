@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.0.0
+// Version           : v1.1.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
 // Description       : Fabrication du PDF A4 (jsPDF 4.2.1), à la mise en forme standard NEXXAT
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.1.0 - 2026-12-21 20:55 - Logo personnalisé (version Pro), 1 photo par page par défaut
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
 NXT.pdf = (() => {
@@ -59,7 +60,8 @@ NXT.pdf = (() => {
     return toile.toDataURL('image/png');
   }
 
-  async function generer(rapport, photos, progression = () => {}) {
+  // logoClient : { url, largeur, hauteur } donné seulement avec une licence valable ; sinon logo NEXXAT
+  async function generer(rapport, photos, progression = () => {}, logoClient = null) {
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
     for (const style of ['normal', 'bold']) {
       doc.addFileToVFS(`Carlito-${style}.ttf`, NXT.polices[style]);
@@ -155,8 +157,17 @@ NXT.pdf = (() => {
     const general = propre(rapport.commentaire).trim();
 
     // --- Première page : logo, titre, tableau d'identification
-    doc.addImage(await logo(), 'PNG', MARGE, MARGE - 8, 42, 12);
-    y = MARGE + 8 + 11.35 * PT;
+    // Logo du client : rapport largeur/hauteur gardé, dans 50 × 16 mm au plus ; logo NEXXAT : 42 × 12 mm
+    let hLogo = 12;
+    if (logoClient) {
+      const k = Math.min(50 / logoClient.largeur, 16 / logoClient.hauteur);
+      hLogo = logoClient.hauteur * k;
+      const format = logoClient.url.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(logoClient.url, format, MARGE, MARGE - 8, logoClient.largeur * k, hLogo, 'logo-client');
+    } else {
+      doc.addImage(await logo(), 'PNG', MARGE, MARGE - 8, 42, 12);
+    }
+    y = MARGE - 8 + hLogo + 4 + 11.35 * PT;
     paragraphe(couper(majuscules(titreRapport), LARGEUR, 20, true), { taille: 20, gras: true, alignement: 'centre' });
     y += 11.35 * PT;
 
@@ -190,7 +201,7 @@ NXT.pdf = (() => {
       chapitre++;
     }
 
-    const hMax = HAUTEUR_PHOTO[rapport.format] || HAUTEUR_PHOTO[2];
+    const hMax = HAUTEUR_PHOTO[rapport.format] || HAUTEUR_PHOTO[1];
     const hTitre1 = ligneH(16) + 2 * 5.65 * PT;
     const hTitre2 = ligneH(14) + 2 * 2.85 * PT;
     for (let i = 0; i < photos.length; i++) {
