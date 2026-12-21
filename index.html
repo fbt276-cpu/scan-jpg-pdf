@@ -8,7 +8,7 @@ Nom du programme  : NEXXAT_SCAN JPG_PDF
 Auteur            : ODET François
 Société           : NEXXAT
 Copyright         : © NEXXAT - ODET François 2026
-Version           : v1.3.1
+Version           : v1.3.2
 Date de création  : 2026-12-19 12:15
 Langage           : HTML5
 Sourcé par        : Claude IA
@@ -17,7 +17,8 @@ Description       : Photos commentées et commentaire général,
                     réunis dans un document PDF, sans envoi.
 ------------------------------------------------------------
 Historique des versions :
-  v1.3.1 - 2026-12-21 22:45 - Version Pro grisée « Bientôt disponible » (NXT.VERSION_PRO) ; clé payante indiquée
+  v1.3.2 - 2026-12-21 21:45 - Mise à jour signalée : bannière « Nouvelle version disponible », bouton dans la roue dentée
+  v1.3.1 - 2026-12-21 21:30 - Version Pro grisée « Bientôt disponible » (NXT.VERSION_PRO) ; clé payante indiquée
   v1.3.0 - 2026-12-21 20:55 - Paramètres (roue dentée), notice d'utilisation, version Pro
                               (logo personnalisé par clé de licence), 1 photo par page par défaut,
                               demande de clé par e-mail, iPhone et iPad exclus
@@ -49,6 +50,7 @@ Historique des versions :
 
 <main>
   <p id="non-pris" class="avis" role="alert" hidden>L'iPhone et l'iPad ne sont pas pris en charge : le bon fonctionnement n'y est pas garanti. Utilise un téléphone Android ou un ordinateur.</p>
+  <div id="maj" class="maj" role="status" hidden><span id="maj-texte"></span><button type="button" class="principal" id="b-maj">Mettre à jour</button></div>
   <section aria-labelledby="t-rapport">
     <h2 id="t-rapport">Le document</h2>
     <label for="titre">Titre</label>
@@ -117,6 +119,12 @@ Historique des versions :
 <dialog id="d-parametres" aria-labelledby="t-parametres">
   <h2 id="t-parametres">Paramètres</h2>
   <button type="button" class="large" id="b-notice">Notice d'utilisation</button>
+  <div class="bloc">
+    <h3>Mises à jour</h3>
+    <p id="etat-maj"></p>
+    <button type="button" class="principal large" id="b-maj-param" hidden>Mettre à jour</button>
+    <button type="button" class="large" id="b-verifier">Rechercher une mise à jour</button>
+  </div>
   <div class="bloc" id="bloc-pro">
     <h3>Version Pro : ton logo dans le PDF</h3>
     <p class="bientot" id="bientot-pro" hidden>Bientôt disponible</p>
@@ -171,11 +179,12 @@ Historique des versions :
   <h3>5. Brouillon et confidentialité</h3>
   <p>Le travail est gardé automatiquement dans ce navigateur, même si tu fermes la page. Rien n'est envoyé sur Internet : photos et textes restent sur l'appareil. « Nouveau document » efface les photos et les textes, et garde l'auteur.</p>
 
-  <h3>6. Installer sur le téléphone</h3>
+  <h3>6. Installer et mettre à jour</h3>
   <table>
     <tr><th>Téléphone</th><th>Marche à suivre</th></tr>
     <tr><td>Android</td><td>menu ⋮ de Chrome ou ≡ de Samsung Internet, « Ajouter à l'écran d'accueil »</td></tr>
   </table>
+  <p>Mises à jour : à chaque ouverture et à chaque retour dans l'application, elle cherche une nouvelle version. Si elle en trouve une, la bannière « Nouvelle version disponible » s'affiche en haut de la page : touche « Mettre à jour ». Ton brouillon (photos et textes) est gardé. Pour vérifier tout de suite : roue dentée ⚙, « Rechercher une mise à jour ».</p>
 
   <h3>7. Limites d'utilisation</h3>
   <table>
@@ -213,6 +222,7 @@ Historique des versions :
     <tr><td>Format non lu</td><td>utilise une photo JPG ou PNG</td></tr>
     <tr><td>Le brouillon ne peut pas être enregistré</td><td>quitte la navigation privée ou libère de la place ; génère le PDF avant de fermer</td></tr>
     <tr><td>Caractères non imprimables</td><td>les émojis sont retirés du PDF</td></tr>
+    <tr><td>Ancienne version affichée</td><td>roue dentée ⚙, « Rechercher une mise à jour », puis « Mettre à jour » ; il faut Internet</td></tr>
     <tr class="ligne-pro"><td>Clé refusée</td><td>colle la clé en entier, sans rien ajouter ; une clé faite pour une autre application NEXXAT ne marche pas ici</td></tr>
     <tr class="ligne-pro"><td>La licence a pris fin</td><td>demande une nouvelle clé : « Demander une clé par e-mail »</td></tr>
   </table>

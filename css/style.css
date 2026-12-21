@@ -3,7 +3,7 @@
    Auteur            : ODET François
    Société           : NEXXAT
    Copyright         : © NEXXAT - ODET François 2026
-   Version           : v1.2.1
+   Version           : v1.2.2
    Date de création  : 2026-12-19 12:15
    Langage           : CSS3
    Sourcé par        : Claude IA
@@ -11,7 +11,8 @@
    Description       : Présentation, téléphone d'abord, clair et sombre
    ------------------------------------------------------------
    Historique des versions :
-     v1.2.1 - 2026-12-21 22:55 - Version Pro grisée « Bientôt disponible »
+     v1.2.2 - 2026-12-21 21:45 - Bannière « Nouvelle version disponible »
+     v1.2.1 - 2026-12-21 21:32 - Version Pro grisée « Bientôt disponible »
      v1.2.0 - 2026-12-21 20:55 - Roue dentée, Paramètres, notice d'utilisation
      v1.1.0 - 2026-12-19 13:37 - Choix de la messagerie (Gmail par défaut)
      v1.0.0 - 2026-12-19 12:15 - Création
@@ -113,3 +114,7 @@ dialog.notice { width: min(680px, calc(100vw - 32px)); }
 .grise { pointer-events: none; user-select: none; }
 .grise > :not(.bientot) { opacity: .45; }
 .bientot { display: inline-block; margin: 0 0 8px; padding: 2px 12px; border-radius: 12px; background: var(--avis); font-weight: 600; }
+/* Bannière de mise à jour */
+.maj { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 12px;
+  background: var(--avis); border-radius: 8px; font-weight: 600; }
+.maj span { flex: 1; min-width: 160px; }

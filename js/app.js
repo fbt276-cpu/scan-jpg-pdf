@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.3.1
+// Version           : v1.3.2
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,7 +11,8 @@
 // Description       : Écran : photos, commentaires, brouillon, génération, partage, paramètres
 // ------------------------------------------------------------
 // Historique des versions :
-//   v1.3.1 - 2026-12-21 22:45 - Version Pro grisée (NXT.VERSION_PRO) ; clé payante : demande du tarif dans le message
+//   v1.3.2 - 2026-12-21 21:45 - Mise à jour signalée (bannière, roue dentée), installée seulement au bouton
+//   v1.3.1 - 2026-12-21 21:30 - Version Pro grisée (NXT.VERSION_PRO) ; clé payante : demande du tarif dans le message
 //   v1.3.0 - 2026-12-21 20:55 - Paramètres, notice, version Pro (logo par licence), 1 photo par page par défaut,
 //                               demande de clé par e-mail, iPhone et iPad exclus (avertissement)
 //   v1.2.0 - 2026-12-19 13:58 - Messagerie aussi sur téléphone, échec du partage signalé
@@ -343,6 +344,7 @@ self.NXT = self.NXT || {};
     $('img-logo').hidden = !logo;
     $('b-retirer-licence').hidden = !NXT.licence.presente();
     appliquerVersionPro();
+    if ($('maj').hidden) $('etat-maj').textContent = `Version installée : ${NXT.VERSION}.`;
   }
 
   // Version Pro grisée « Bientôt disponible » tant que NXT.VERSION_PRO est faux (décision du 2026-12-21, à reprendre)
@@ -419,7 +421,87 @@ self.NXT = self.NXT || {};
     } catch (e) { erreurStockage(e); }
   });
 
+  // ---------- Mises à jour ----------
+  // La nouvelle version se télécharge seule, mais ne s'installe qu'au bouton « Mettre à jour » (décision du 2026-12-21) :
+  // une saisie en cours n'est jamais coupée.
+  let enregistrement = null, demandee = false, derniere = 0;
+
+  // Numéro de la version en attente, demandé au nouveau service worker
+  function versionEnAttente(sw) {
+    return new Promise((ok) => {
+      const canal = new MessageChannel();
+      const fin = setTimeout(() => ok(''), 2000);
+      canal.port1.onmessage = (e) => { clearTimeout(fin); ok(String(e.data || '')); };
+      sw.postMessage({ type: 'version' }, [canal.port2]);
+    });
+  }
+
+  // Affiche la bannière et le bouton des paramètres ; renvoie vrai si une version attend
+  async function signalerMiseAJour() {
+    const sw = enregistrement && enregistrement.waiting;
+    if (!sw || !navigator.serviceWorker.controller) return false;
+    const v = await versionEnAttente(sw);
+    $('maj-texte').textContent = `Nouvelle version${v ? ' ' + v : ''} disponible.`;
+    $('maj').hidden = false;
+    $('b-maj-param').textContent = `Mettre à jour${v ? ' vers ' + v : ''}`;
+    $('b-maj-param').hidden = false;
+    $('etat-maj').textContent = `Version installée : ${NXT.VERSION}. Une nouvelle version est prête.`;
+    return true;
+  }
+
+  // Attend la fin du téléchargement d'une version trouvée
+  function installee(sw) {
+    return new Promise((ok) => {
+      const suivre = () => { if (sw.state !== 'installing') { sw.removeEventListener('statechange', suivre); ok(); } };
+      sw.addEventListener('statechange', suivre);
+      suivre();
+    });
+  }
+
+  async function rechercher() {
+    $('b-verifier').disabled = true;
+    $('etat-maj').textContent = 'Recherche en cours…';
+    try {
+      await enregistrement.update();
+      if (enregistrement.installing) await installee(enregistrement.installing);
+      if (!await signalerMiseAJour()) $('etat-maj').textContent = `Tu as la dernière version (${NXT.VERSION}).`;
+    } catch (e) {
+      console.warn('Recherche de mise à jour', e);
+      $('etat-maj').textContent = 'Pas de connexion à Internet : recherche impossible pour le moment.';
+    } finally { $('b-verifier').disabled = false; }
+  }
+
+  async function mettreAJour() {
+    const sw = enregistrement && enregistrement.waiting;
+    if (!sw) return;
+    demandee = true;
+    for (const id of ['b-maj', 'b-maj-param']) $(id).disabled = true;
+    await enregistrer();                       // le brouillon est gardé
+    sw.postMessage({ type: 'activer' });       // la page se recharge quand la nouvelle version prend la main
+  }
+
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('Mode hors connexion indisponible', e));
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (demandee) location.reload(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      enregistrement = reg;
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (sw) installee(sw).then(signalerMiseAJour);
+      });
+      signalerMiseAJour();
+    }).catch((e) => {
+      console.warn('Mode hors connexion indisponible', e);
+      $('b-verifier').hidden = true;
+    });
+    // Retour dans l'application (téléphone) : nouvelle recherche, au plus une fois par minute
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !enregistrement || Date.now() - derniere < 60000) return;
+      derniere = Date.now();
+      enregistrement.update().catch(() => { /* hors connexion : on réessaiera */ });
+    });
+    $('b-verifier').addEventListener('click', rechercher);
+    for (const id of ['b-maj', 'b-maj-param']) $(id).addEventListener('click', mettreAJour);
+  } else {
+    $('b-verifier').hidden = true;     // fichier ouvert en local : pas de mise à jour à rechercher
   }
 })();

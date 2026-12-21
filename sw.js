@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.1.0
+// Version           : v1.2.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,8 @@
 // Description       : Service worker : l'application fonctionne sans Internet une fois ouverte
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.2.0 - 2026-12-21 21:45 - Nouvelle version activée seulement au bouton « Mettre à jour » (sauf depuis une
+//                               version sans ce bouton) ; numéro de la version en attente donné à la page
 //   v1.1.0 - 2026-12-21 20:55 - Vérification des licences (tweetnacl) gardée hors connexion
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
@@ -29,8 +31,21 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })));
-    await self.skipWaiting();
+    // La nouvelle version attend le bouton « Mettre à jour » de la page (décision du 2026-12-21).
+    // Exception : si la version en service est antérieure à ce bouton, ses pages ne le proposeront jamais :
+    // on garde alors l'ancien fonctionnement (activation d'office), une seule fois.
+    const autres = (await caches.keys()).filter((n) => n.startsWith(PREFIXE) && n !== CACHE);
+    if (autres.length && autres.every((n) => SANS_BOUTON.includes(n.slice(PREFIXE.length)))) await self.skipWaiting();
   })());
+});
+
+// Versions publiées avant le bouton « Mettre à jour »
+const SANS_BOUTON = ['v1.0.0', 'v1.1.0', 'v1.2.0', 'v1.3.0', 'v1.3.1'];
+
+self.addEventListener('message', (e) => {
+  if (!e.data) return;
+  if (e.data.type === 'version' && e.ports[0]) e.ports[0].postMessage(NXT.VERSION);   // affichée dans la bannière
+  if (e.data.type === 'activer') self.skipWaiting();                                  // bouton « Mettre à jour »
 });
 
 self.addEventListener('activate', (e) => {
