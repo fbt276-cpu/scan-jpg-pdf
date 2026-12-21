@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.3.0
+// Version           : v1.3.1
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
 // Description       : Écran : photos, commentaires, brouillon, génération, partage, paramètres
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.3.1 - 2026-12-21 22:45 - Version Pro grisée (NXT.VERSION_PRO) ; clé payante : demande du tarif dans le message
 //   v1.3.0 - 2026-12-21 20:55 - Paramètres, notice, version Pro (logo par licence), 1 photo par page par défaut,
 //                               demande de clé par e-mail, iPhone et iPad exclus (avertissement)
 //   v1.2.0 - 2026-12-19 13:58 - Messagerie aussi sur téléphone, échec du partage signalé
@@ -216,9 +217,10 @@ self.NXT = self.NXT || {};
   $('b-generer').addEventListener('click', () => travail(async () => {
     $('etat').textContent = 'Fabrication du PDF…';
     let r;
-    // Version Pro : logo du client seulement si la licence est valable aujourd'hui
+    // Version Pro : logo du client seulement si elle est ouverte et si la licence est valable aujourd'hui
+    const pro = NXT.VERSION_PRO === true;
     const licence = NXT.licence.etat();
-    const logoClient = licence.valide ? NXT.licence.logo() : null;
+    const logoClient = pro && licence.valide ? NXT.licence.logo() : null;
     try {
       r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; }, logoClient);
     } catch (e) {
@@ -235,7 +237,7 @@ self.NXT = self.NXT || {};
     $('resume').textContent = `${r.nom} : ${r.pages} page${r.pages > 1 ? 's' : ''}, ${taille.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Mo.`;
     const avis = [];
     if (r.retires) avis.push(`${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`);
-    if (!licence.valide && licence.d && NXT.licence.logo()) avis.push(`${licence.raison} Le PDF porte le logo NEXXAT.`);
+    if (pro && !licence.valide && licence.d && NXT.licence.logo()) avis.push(`${licence.raison} Le PDF porte le logo NEXXAT.`);
     $('avis').hidden = !avis.length;
     $('avis').textContent = avis.join(' ');
     const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
@@ -309,7 +311,7 @@ self.NXT = self.NXT || {};
   $('b-demander').hidden = !NXT.EMAIL_LICENCE;
   $('b-demander').addEventListener('click', () => {
     const sujet = 'Demande de clé de licence - Scan JPG PDF (version Pro)';
-    const corps = 'Bonjour,\r\n\r\nJe souhaite une clé de licence pour la version Pro de Scan JPG PDF (mon logo dans les PDF).\r\n\r\n'
+    const corps = 'Bonjour,\r\n\r\nJe souhaite acheter une clé de licence pour la version Pro de Scan JPG PDF (mon logo dans les PDF). Pouvez-vous m’indiquer le tarif ?\r\n\r\n'
       + 'Société ou nom du titulaire : \r\nDurée souhaitée : \r\n\r\n'
       + `Cordialement,\r\n${$('auteur').value.trim()}`;
     ouvrirMessage(lienMessage($('messagerie').value, sujet, corps, NXT.EMAIL_LICENCE));
@@ -340,7 +342,19 @@ self.NXT = self.NXT || {};
     if (logo) $('img-logo').src = logo.url;
     $('img-logo').hidden = !logo;
     $('b-retirer-licence').hidden = !NXT.licence.presente();
+    appliquerVersionPro();
   }
+
+  // Version Pro grisée « Bientôt disponible » tant que NXT.VERSION_PRO est faux (décision du 2026-12-21, à reprendre)
+  function appliquerVersionPro() {
+    const pro = NXT.VERSION_PRO === true;
+    for (const id of ['bloc-pro', 'notice-pro']) $(id).classList.toggle('grise', !pro);
+    for (const id of ['bientot-pro', 'bientot-notice']) $(id).hidden = pro;
+    $('bloc-pro').querySelectorAll('button, textarea, input').forEach((c) => { c.disabled = !pro; });
+    document.querySelectorAll('.ligne-pro').forEach((l) => { l.hidden = !pro; });
+    if (!pro) $('etat-licence').textContent = 'Le PDF porte le logo NEXXAT.';
+  }
+  appliquerVersionPro();
 
   $('b-parametres').addEventListener('click', () => { afficherParametres(); $('d-parametres').showModal(); });
   $('b-fermer-parametres').addEventListener('click', () => $('d-parametres').close());

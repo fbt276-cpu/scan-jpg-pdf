@@ -8,7 +8,7 @@ Nom du programme  : NEXXAT_SCAN JPG_PDF
 Auteur            : ODET François
 Société           : NEXXAT
 Copyright         : © NEXXAT - ODET François 2026
-Version           : v1.3.0
+Version           : v1.3.1
 Date de création  : 2026-12-19 12:15
 Langage           : HTML5
 Sourcé par        : Claude IA
@@ -17,6 +17,7 @@ Description       : Photos commentées et commentaire général,
                     réunis dans un document PDF, sans envoi.
 ------------------------------------------------------------
 Historique des versions :
+  v1.3.1 - 2026-12-21 22:45 - Version Pro grisée « Bientôt disponible » (NXT.VERSION_PRO) ; clé payante indiquée
   v1.3.0 - 2026-12-21 20:55 - Paramètres (roue dentée), notice d'utilisation, version Pro
                               (logo personnalisé par clé de licence), 1 photo par page par défaut,
                               demande de clé par e-mail, iPhone et iPad exclus
@@ -116,8 +117,9 @@ Historique des versions :
 <dialog id="d-parametres" aria-labelledby="t-parametres">
   <h2 id="t-parametres">Paramètres</h2>
   <button type="button" class="large" id="b-notice">Notice d'utilisation</button>
-  <div class="bloc">
+  <div class="bloc" id="bloc-pro">
     <h3>Version Pro : ton logo dans le PDF</h3>
+    <p class="bientot" id="bientot-pro" hidden>Bientôt disponible</p>
     <p id="etat-licence"></p>
     <div id="zone-logo" hidden>
       <span class="libelle">Logo du PDF</span>
@@ -131,6 +133,7 @@ Historique des versions :
     <textarea id="cle" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="NXL1…"></textarea>
     <button type="button" class="large" id="b-activer">Activer la clé</button>
     <button type="button" class="large" id="b-demander">Demander une clé par e-mail</button>
+    <p class="aide" id="p-payante">La clé de licence est payante : tarif sur demande.</p>
     <button type="button" class="discret" id="b-retirer-licence" hidden>Retirer la licence de cet appareil</button>
   </div>
   <button type="button" class="discret" id="b-fermer-parametres">Fermer</button>
@@ -189,16 +192,19 @@ Historique des versions :
   </table>
 
   <h3>8. Version Pro : ton logo dans le PDF</h3>
-  <p>La version Pro remplace le logo NEXXAT, en haut de la première page du PDF, par le logo de ton entreprise. Le reste du PDF ne change pas : la mention « © NEXXAT - ODET François » reste en bas de chaque page.</p>
+  <p class="bientot" id="bientot-notice" hidden>Bientôt disponible</p>
+  <div id="notice-pro">
+  <p><strong>La version Pro est payante</strong> : sa clé de licence s'achète auprès de NEXXAT, tarif sur demande. Elle remplace le logo NEXXAT, en haut de la première page du PDF, par le logo de ton entreprise. Le reste du PDF ne change pas : la mention « © NEXXAT - ODET François » reste en bas de chaque page.</p>
   <table>
     <tr><th>Étape</th><th>Action</th></tr>
-    <tr><td>Obtenir une clé</td><td>roue dentée ⚙, « Demander une clé par e-mail » : un message prérempli s'ouvre dans ta messagerie (celle choisie pour les PDF, Gmail par défaut) ; complète-le et envoie-le</td></tr>
+    <tr><td>Obtenir une clé</td><td>roue dentée ⚙, « Demander une clé par e-mail » : la clé est payante, NEXXAT t'indique le tarif ; un message prérempli s'ouvre dans ta messagerie (celle choisie pour les PDF, Gmail par défaut) ; complète-le et envoie-le</td></tr>
     <tr><td>Activer</td><td>roue dentée ⚙, colle la clé reçue, puis « Activer la clé »</td></tr>
     <tr><td>Choisir le logo</td><td>« Choisir un logo » : PNG, JPG ou WebP, 10 Mo au plus, fond transparent conseillé (PNG). Il est réduit pour tenir dans 5 cm × 1,6 cm.</td></tr>
     <tr><td>Revenir au logo NEXXAT</td><td>« Revenir au logo NEXXAT » ; la licence reste active</td></tr>
     <tr><td>Fin de la licence</td><td>le logo NEXXAT revient tout seul ; ton logo est gardé et revient dès qu'une nouvelle clé est activée</td></tr>
   </table>
   <p>La clé et le logo restent sur l'appareil : active-les sur chaque appareil et dans chaque navigateur utilisés.</p>
+  </div>
 
   <h3>9. En cas de problème</h3>
   <table>
@@ -207,8 +213,8 @@ Historique des versions :
     <tr><td>Format non lu</td><td>utilise une photo JPG ou PNG</td></tr>
     <tr><td>Le brouillon ne peut pas être enregistré</td><td>quitte la navigation privée ou libère de la place ; génère le PDF avant de fermer</td></tr>
     <tr><td>Caractères non imprimables</td><td>les émojis sont retirés du PDF</td></tr>
-    <tr><td>Clé refusée</td><td>colle la clé en entier, sans rien ajouter ; une clé faite pour une autre application NEXXAT ne marche pas ici</td></tr>
-    <tr><td>La licence a pris fin</td><td>demande une nouvelle clé : « Demander une clé par e-mail »</td></tr>
+    <tr class="ligne-pro"><td>Clé refusée</td><td>colle la clé en entier, sans rien ajouter ; une clé faite pour une autre application NEXXAT ne marche pas ici</td></tr>
+    <tr class="ligne-pro"><td>La licence a pris fin</td><td>demande une nouvelle clé : « Demander une clé par e-mail »</td></tr>
   </table>
   <button type="button" class="principal large" id="b-fermer-notice">Fermer</button>
 </dialog>
