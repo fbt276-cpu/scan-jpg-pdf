@@ -3,7 +3,7 @@
    Auteur            : ODET François
    Société           : NEXXAT
    Copyright         : © NEXXAT - ODET François 2026
-   Version           : v1.2.3
+   Version           : v1.2.4
    Date de création  : 2026-12-19 12:15
    Langage           : CSS3
    Sourcé par        : Claude IA
@@ -11,6 +11,7 @@
    Description       : Présentation, téléphone d'abord, clair et sombre
    ------------------------------------------------------------
    Historique des versions :
+     v1.2.4 - 2026-12-23 22:19 - Champ téléphone (identité de la version Pro) ; date du jour affichée, non modifiable
      v1.2.3 - 2026-12-23 22:00 - Styles de la version Pro grisée retirés (plus utilisés)
      v1.2.2 - 2026-12-21 21:45 - Bannière « Nouvelle version disponible »
      v1.2.1 - 2026-12-21 21:32 - Version Pro grisée « Bientôt disponible »
@@ -45,7 +46,7 @@ section { background: var(--carte); border: 1px solid var(--trait); border-radiu
 h2 { margin: 0 0 12px; font-size: 20px; }
 #compteur { color: var(--doux); font-weight: 400; }
 label, legend { display: block; font-weight: 600; margin-bottom: 4px; padding: 0; }
-input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; color: inherit; background: var(--carte);
+input[type=text], input[type=tel], input[type=date], textarea, select { width: 100%; font: inherit; color: inherit; background: var(--carte);
   border: 1px solid var(--trait); border-radius: 6px; padding: 10px; margin-bottom: 12px; min-height: 46px; }
 textarea { resize: vertical; display: block; }
 .duo { display: flex; gap: 12px; }
@@ -99,6 +100,8 @@ dialog h3 { margin: 16px 0 8px; font-size: 17px; }
 .bloc { border-top: 1px solid var(--trait); margin-top: 16px; padding-top: 4px; }
 #etat-licence { margin-top: 0; }
 .libelle { display: block; font-weight: 600; margin-bottom: 4px; }
+.date-jour { display: flex; align-items: center; min-height: 46px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--trait);
+  border-radius: 6px; background: var(--fond, transparent); color: var(--doux); }
 .apercu-logo { display: flex; align-items: center; justify-content: center; height: 90px; margin-bottom: 8px;
   background: #ffffff; border: 1px solid var(--trait); border-radius: 6px; padding: 8px; }
 .apercu-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }

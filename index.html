@@ -8,7 +8,7 @@ Nom du programme  : NEXXAT_SCAN JPG_PDF
 Auteur            : ODET François
 Société           : NEXXAT
 Copyright         : © NEXXAT - ODET François 2026
-Version           : v1.4.0
+Version           : v1.5.0
 Date de création  : 2026-12-19 12:15
 Langage           : HTML5
 Sourcé par        : Claude IA
@@ -17,6 +17,8 @@ Description       : Photos commentées et commentaire général,
                     réunis dans un document PDF, sans envoi.
 ------------------------------------------------------------
 Historique des versions :
+  v1.5.0 - 2026-12-23 22:23 - Version Pro : identité dans le PDF (nom, adresse, SIREN/SIRET, téléphone), aucun logo possible ;
+                              date toujours celle du jour (plus de choix de la date)
   v1.4.0 - 2026-12-23 21:59 - Clé de licence liée à l'appareil (identifiant, « Copier la clé de cet appareil ») ; version Pro
                               ouverte aux clés d'essai, vente fermée (achat et prix masqués)
   v1.3.2 - 2026-12-21 21:45 - Mise à jour signalée : bannière « Nouvelle version disponible », bouton dans la roue dentée
@@ -58,7 +60,7 @@ Historique des versions :
     <label for="titre">Titre</label>
     <input id="titre" type="text" maxlength="150" autocomplete="off" placeholder="Rapport photo">
     <div class="duo">
-      <div><label for="date">Date</label><input id="date" type="date"></div>
+      <div><span class="libelle">Date</span><output id="date" class="date-jour" aria-live="off"></output></div>
       <div><label for="auteur">Auteur</label><input id="auteur" type="text" maxlength="80" autocomplete="name"></div>
     </div>
     <label for="commentaire">Commentaire général</label>
@@ -137,6 +139,17 @@ Historique des versions :
       <input id="f-logo" type="file" accept="image/png,image/jpeg,image/webp" hidden>
       <button type="button" class="large" id="b-logo-nexxat" hidden>Revenir au logo NEXXAT</button>
       <p class="aide">PNG, JPG ou WebP, 10 Mo au plus. Le copyright NEXXAT reste en bas des pages.</p>
+      <label class="choix"><input type="checkbox" id="sans-logo"> Aucun logo en haut du PDF</label>
+      <span class="libelle">Ton identité dans le PDF (tout est facultatif)</span>
+      <label for="id-nom">Nom ou société</label>
+      <input id="id-nom" type="text" maxlength="80" autocomplete="organization">
+      <label for="id-adresse">Adresse (3 lignes au plus)</label>
+      <textarea id="id-adresse" rows="2" maxlength="160" autocomplete="street-address"></textarea>
+      <label for="id-siren">SIREN ou SIRET</label>
+      <input id="id-siren" type="text" inputmode="numeric" maxlength="20" autocomplete="off">
+      <label for="id-telephone">Téléphone</label>
+      <input id="id-telephone" type="tel" maxlength="30" autocomplete="tel">
+      <p class="aide" id="p-place-identite"></p>
     </div>
     <p class="aide">Identifiant de cet appareil : <strong id="id-appareil">en préparation…</strong></p>
     <button type="button" class="large" id="b-copier-appareil">Copier la clé de cet appareil</button>
@@ -158,7 +171,7 @@ Historique des versions :
   <h2 id="t-notice">Notice d'utilisation</h2>
 
   <h3>1. Remplir le document</h3>
-  <p>Saisis le titre, la date, l'auteur et le commentaire général. Tout est facultatif : il faut seulement au moins une photo ou un commentaire général pour fabriquer le PDF.</p>
+  <p>Saisis le titre, l'auteur et le commentaire général ; la date est toujours celle du jour où le PDF est fabriqué. Tout est facultatif : il faut seulement au moins une photo ou un commentaire général pour fabriquer le PDF.</p>
 
   <h3>2. Ajouter les photos</h3>
   <table>
@@ -219,6 +232,10 @@ Historique des versions :
     <tr><td>Activer</td><td>roue dentée ⚙, colle la clé reçue, puis « Activer la clé »</td></tr>
     <tr><td>Choisir le logo</td><td>« Choisir un logo » : PNG, JPG ou WebP, 10 Mo au plus, fond transparent conseillé (PNG). Il est réduit pour tenir dans 5 cm × 1,6 cm.</td></tr>
     <tr><td>Revenir au logo NEXXAT</td><td>« Revenir au logo NEXXAT » ; la licence reste active</td></tr>
+    <tr><td>Aucun logo</td><td>coche « Aucun logo en haut du PDF » : le titre monte en haut de la première page</td></tr>
+    <tr><td>Ton identité</td><td>nom ou société, adresse (3 lignes au plus), SIREN (9 chiffres) ou SIRET (14 chiffres), téléphone : tout est facultatif, enregistré dès que tu quittes la case</td></tr>
+    <tr><td>Licence annuelle</td><td>ton identité s'affiche en haut à droite de la première page ; le pied de page reste celui de NEXXAT</td></tr>
+    <tr><td>Licence définitive ou d'essai</td><td>ton identité forme le pied de page de chaque page ; la mention « © NEXXAT - ODET François » reste, en petit, en dernière ligne</td></tr>
     <tr><td>Fin de la licence</td><td>le logo NEXXAT revient tout seul ; ton logo est gardé et revient dès qu'une nouvelle clé est activée</td></tr>
   </table>
   <p>La clé de licence et le logo restent sur l'appareil. Une clé ne marche que sur l'appareil qui l'a demandée, et dans ce navigateur : un nouveau téléphone, un autre navigateur, ou des données du navigateur effacées demandent une nouvelle clé, fournie gratuitement par NEXXAT.</p>

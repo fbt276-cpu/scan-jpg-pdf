@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.4.0
+// Version           : v1.5.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,8 @@
 // Description       : Écran : photos, commentaires, brouillon, génération, partage, paramètres
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.5.0 - 2026-12-23 22:19 - Version Pro : identité (nom, adresse, SIREN/SIRET, téléphone), aucun logo, place selon la formule ;
+//                               date toujours celle du jour (demande de François du 2026-12-23), plus gardée dans le brouillon
 //   v1.4.0 - 2026-12-23 21:59 - Clé de l'appareil (identifiant, copie) ; version Pro ouverte aux clés valables, vente fermée
 //                               (NXT.VENTE_OUVERTE) : achat et prix masqués ; la demande de clé contient la clé de l'appareil
 //   v1.3.2 - 2026-12-21 21:45 - Mise à jour signalée (bannière, roue dentée), installée seulement au bouton
@@ -24,7 +26,7 @@
 self.NXT = self.NXT || {};
 (() => {
   const $ = (id) => document.getElementById(id);
-  const CHAMPS = ['titre', 'date', 'auteur', 'commentaire'];
+  const CHAMPS = ['titre', 'auteur', 'commentaire'];   // la date n'est plus saisie : toujours celle du jour
   const photos = [];          // { id, nom, commentaire, largeur, hauteur, octets, url }
   let occupe = false, stockageActif = true, minuterie = null, urlPdf = null, fichierPdf = null;
 
@@ -60,11 +62,16 @@ self.NXT = self.NXT || {};
     const d = new Date(), z = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
   }
+  // Date affichée : celle du jour, remise à jour quand l'application revient à l'écran (passage de minuit)
+  const afficherDate = () => { $('date').textContent = aujourdhui().split('-').reverse().join('/'); };
+  afficherDate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) afficherDate(); });
 
   // ---------- Brouillon ----------
   function lireFormulaire() {
     const r = { format: Number(document.querySelector('input[name=format]:checked').value) };
     for (const c of CHAMPS) r[c] = $(c).value;
+    r.date = aujourdhui();                    // date du PDF : le jour où il est fabriqué
     return r;
   }
 
@@ -220,11 +227,11 @@ self.NXT = self.NXT || {};
   $('b-generer').addEventListener('click', () => travail(async () => {
     $('etat').textContent = 'Fabrication du PDF…';
     let r;
-    // Version Pro : logo du client seulement si la licence est valable aujourd'hui, sur cet appareil
+    // Version Pro : logo et identité de l'utilisateur seulement si la licence est valable aujourd'hui, sur cet appareil
     const licence = NXT.licence.etat();
-    const logoClient = licence.valide ? NXT.licence.logo() : null;
+    const pro = NXT.licence.pourPdf(licence);
     try {
-      r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; }, logoClient);
+      r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; }, pro);
     } catch (e) {
       console.error(e);
       message("Le PDF n'a pas pu être fabriqué. Essaie avec moins de photos.", 12000);
@@ -329,7 +336,7 @@ self.NXT = self.NXT || {};
     photos.length = 0;
     $('photos').replaceChildren();
     $('titre').value = $('commentaire').value = '';      // l'auteur est conservé
-    $('date').value = aujourdhui();
+    afficherDate();
     document.querySelector('input[name=format][value="1"]').checked = true;   // réglage de départ
     if (stockageActif) { try { await NXT.stockage.vider(); } catch (e) { erreurStockage(e); } }
     await enregistrer();
@@ -346,6 +353,12 @@ self.NXT = self.NXT || {};
     $('b-logo-nexxat').hidden = !logo;
     if (logo) $('img-logo').src = logo.url;
     $('img-logo').hidden = !logo;
+    const id = NXT.licence.identite();
+    for (const k of CHAMPS_IDENTITE) $(`id-${k}`).value = id[k];
+    $('sans-logo').checked = id.sansLogo;
+    $('p-place-identite').textContent = !e.valide ? ''
+      : e.d.formule === 'annuelle' ? "Licence annuelle : ces informations s'affichent en haut à droite de la première page ; le pied de page reste celui de NEXXAT."
+        : 'Ces informations forment le pied de page de chaque page ; la mention NEXXAT reste, en petit, en dernière ligne.';
     $('b-retirer-licence').hidden = !NXT.licence.presente();
     appliquerVente();
     $('id-appareil').textContent = NXT.appareil.identifiant() || 'indisponible dans ce navigateur (navigation privée ?)';
@@ -361,6 +374,19 @@ self.NXT = self.NXT || {};
     $('p-fermee').hidden = $('notice-fermee').hidden = ouverte;
   }
   appliquerVente();
+
+  // Identité de l'utilisateur (version Pro) : enregistrée dès qu'une case est quittée
+  const CHAMPS_IDENTITE = ['nom', 'adresse', 'siren', 'telephone'];
+  function enregistrerIdentite() {
+    const v = { sansLogo: $('sans-logo').checked };
+    for (const k of CHAMPS_IDENTITE) v[k] = $(`id-${k}`).value;
+    try {
+      const r = NXT.licence.enregistrerIdentite(v);
+      for (const k of CHAMPS_IDENTITE) $(`id-${k}`).value = r[k];
+    } catch (err) { message(err.message, 10000); }
+  }
+  for (const k of CHAMPS_IDENTITE) $(`id-${k}`).addEventListener('change', enregistrerIdentite);
+  $('sans-logo').addEventListener('change', enregistrerIdentite);
 
   // Clé de l'appareil : copiée pour être envoyée à NEXXAT avec la demande de clé de licence
   $('b-copier-appareil').addEventListener('click', async () => {
@@ -421,7 +447,7 @@ self.NXT = self.NXT || {};
   document.querySelectorAll('input[name=format]').forEach((r) => r.addEventListener('change', modifie));
 
   travail(async () => {
-    $('date').value = aujourdhui();
+    afficherDate();
     try {
       const { rapport, images } = await NXT.stockage.lire();
       if (!rapport) return;

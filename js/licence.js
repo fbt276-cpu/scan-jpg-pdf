@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.4.0
+// Version           : v1.5.0
 // Date de création  : 2026-12-21 20:55
 // Langage           : JavaScript (ES2020) + tweetnacl 1.0.3 (Ed25519) + js/appareil.js
 // Sourcé par        : Claude IA
@@ -15,6 +15,7 @@
 //                     valable que sur l'appareil dont elle porte la clé publique.
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.5.0 - 2026-12-23 22:14 - Identité de l'utilisateur (nom, adresse, SIREN/SIRET, téléphone, aucun logo) ; réglages du PDF
 //   v1.4.0 - 2026-12-23 21:58 - Formule (annuelle, définitive, essai, interne), e-mail du compte, clé liée à l'appareil
 //   v1.3.0 - 2026-12-21 20:55 - Création
 // ============================================================
@@ -25,6 +26,9 @@ NXT.licence = (() => {
   const APPLICATION = 'scan-jpg-pdf';         // une clé faite pour une autre application est refusée
   const CLE_LICENCE = 'nexxat.scan_jpg_pdf.licence';
   const CLE_LOGO = 'nexxat.scan_jpg_pdf.logo';
+  const CLE_IDENTITE = 'nexxat.scan_jpg_pdf.identite';
+  const IDENTITE_VIDE = { nom: '', adresse: '', siren: '', telephone: '', sansLogo: false };
+  const LONGUEUR = { nom: 80, adresse: 160, siren: 20, telephone: 30 };
   const RAPPEL = 30;                          // jours avant la fin où l'écran le signale
   const LOGO_MAX = { largeur: 1000, hauteur: 320, octets: 10 * 1048576 };
   // Formules de licence fabriquées par licence_nexxat.py (champ « formule »)
@@ -145,5 +149,34 @@ NXT.licence = (() => {
 
   function retirerLogo() { try { localStorage.removeItem(CLE_LOGO); } catch { /* rien à retirer */ } }
 
-  return { verifier, etat, presente, resume, enregistrer, retirer, logo, enregistrerLogo, retirerLogo };
+  // ---------- Identité de l'utilisateur (tout est facultatif) ----------
+  function identite() {
+    try { return { ...IDENTITE_VIDE, ...(JSON.parse(lireLocal(CLE_IDENTITE)) || {}) }; } catch { return { ...IDENTITE_VIDE }; }
+  }
+
+  // Enregistre l'identité ; SIREN (9 chiffres) ou SIRET (14 chiffres) contrôlé s'il est donné
+  function enregistrerIdentite(v) {
+    const r = { ...IDENTITE_VIDE };
+    for (const k of Object.keys(LONGUEUR)) {
+      let s = String(v[k] || '').replace(/\r\n?/g, '\n');
+      s = k === 'adresse' ? s.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3).join('\n') : s.replace(/\s+/g, ' ').trim();
+      r[k] = s.slice(0, LONGUEUR[k]);
+    }
+    const chiffres = r.siren.replace(/\s+/g, '');
+    if (chiffres && !/^(\d{9}|\d{14})$/.test(chiffres)) throw new Error('SIREN : 9 chiffres ; SIRET : 14 chiffres.');
+    r.sansLogo = v.sansLogo === true;
+    try { localStorage.setItem(CLE_IDENTITE, JSON.stringify(r)); } catch {
+      throw new Error("Ce navigateur refuse d'enregistrer ces informations (navigation privée ?).");
+    }
+    return r;
+  }
+
+  // Réglages du PDF : null sans licence valable (logo et pied de page NEXXAT)
+  function pourPdf(e = etat()) {
+    if (!e.valide) return null;
+    const id = identite();
+    return { formule: e.d.formule, logo: logo(), sansLogo: id.sansLogo, identite: id };
+  }
+
+  return { verifier, etat, presente, resume, enregistrer, retirer, logo, enregistrerLogo, retirerLogo, identite, enregistrerIdentite, pourPdf };
 })();

@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.1.0
+// Version           : v1.2.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,10 @@
 // Description       : Fabrication du PDF A4 (jsPDF 4.2.1), à la mise en forme standard NEXXAT
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.2.0 - 2026-12-23 22:20 - Version Pro : identité (nom, adresse, SIREN/SIRET, téléphone) en haut de la première page
+//                               (formule annuelle) ou en pied de page avec la mention NEXXAT en petit gris en dernière
+//                               ligne (formules définitive, essai, interne) ; aucun logo possible ; identifiant de
+//                               l'appareil, discret (bas de la première page, propriétés du fichier)
 //   v1.1.0 - 2026-12-21 20:55 - Logo personnalisé (version Pro), 1 photo par page par défaut
 //   v1.0.0 - 2026-12-19 12:15 - Création
 // ============================================================
@@ -60,8 +64,21 @@ NXT.pdf = (() => {
     return toile.toDataURL('image/png');
   }
 
-  // logoClient : { url, largeur, hauteur } donné seulement avec une licence valable ; sinon logo NEXXAT
-  async function generer(rapport, photos, progression = () => {}, logoClient = null) {
+  // Lignes de l'identité de l'utilisateur (version Pro), vides retirées
+  function lignesIdentite(id) {
+    if (!id) return [];
+    const siren = (id.siren || '').replace(/\s+/g, '');
+    return [id.nom, ...(id.adresse || '').split('\n'), siren ? `${siren.length === 14 ? 'SIRET' : 'SIREN'} ${id.siren.trim()}` : '',
+      id.telephone ? `Tél. ${id.telephone.trim()}` : ''].map((l) => (l || '').trim()).filter(Boolean);
+  }
+
+  // pro : null (version gratuite) ou, avec une licence valable, { formule, logo, sansLogo, identite }
+  //   logo : { url, largeur, hauteur } ou null (logo NEXXAT) ; sansLogo : aucun logo en haut de la première page
+  //   formule annuelle : identité en haut à droite de la première page, pied de page NEXXAT
+  //   autres formules : identité en pied de page, mention NEXXAT en petit gris en dernière ligne (règle 14 : elle reste)
+  async function generer(rapport, photos, progression = () => {}, pro = null) {
+    const logoClient = pro && !pro.sansLogo ? pro.logo : null;
+    const piedClient = Boolean(pro) && pro.formule !== 'annuelle';
     const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true, putOnlyUsedFonts: true });
     for (const style of ['normal', 'bold']) {
       doc.addFileToVFS(`Carlito-${style}.ttf`, NXT.polices[style]);
@@ -156,10 +173,14 @@ NXT.pdf = (() => {
     const auteur = propre(rapport.auteur).trim() || '—';
     const general = propre(rapport.commentaire).trim();
 
+    const identite = pro ? lignesIdentite(pro.identite).map(propre).filter(Boolean) : [];
+
     // --- Première page : logo, titre, tableau d'identification
     // Logo du client : rapport largeur/hauteur gardé, dans 50 × 16 mm au plus ; logo NEXXAT : 42 × 12 mm
     let hLogo = 12;
-    if (logoClient) {
+    if (pro && pro.sansLogo) {
+      hLogo = 0;
+    } else if (logoClient) {
       const k = Math.min(50 / logoClient.largeur, 16 / logoClient.hauteur);
       hLogo = logoClient.hauteur * k;
       const format = logoClient.url.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
@@ -167,7 +188,21 @@ NXT.pdf = (() => {
     } else {
       doc.addImage(await logo(), 'PNG', MARGE, MARGE - 8, 42, 12);
     }
-    y = MARGE - 8 + hLogo + 4 + 11.35 * PT;
+    // Formule annuelle : identité en haut à droite (8 pt, première ligne en gras), à côté du logo
+    let hEnTete = hLogo;
+    if (pro && !piedClient && identite.length) {
+      const larg = LARGEUR - (hLogo ? 55 : 0);
+      let yi = MARGE - 8;
+      identite.forEach((texte, n) => {
+        for (const l of couper(texte, larg, 8, n === 0)) {
+          style(8, n === 0);
+          doc.text(l.mots.join(' '), PAGE_L - MARGE - doc.getTextWidth(l.mots.join(' ')), yi + 8 * PT * 0.95);
+          yi += ligneH(8);
+        }
+      });
+      hEnTete = Math.max(hLogo, yi - (MARGE - 8));
+    }
+    y = MARGE - 8 + hEnTete + (hEnTete ? 4 : 0) + 11.35 * PT;
     paragraphe(couper(majuscules(titreRapport), LARGEUR, 20, true), { taille: 20, gras: true, alignement: 'centre' });
     y += 11.35 * PT;
 
@@ -232,15 +267,35 @@ NXT.pdf = (() => {
     }
 
     const pages = doc.getNumberOfPages();
+    const mention = `${NXT.VERSION} | ${NXT.COPYRIGHT} | Sourcé par Claude IA`;
     for (let n = 1; n <= pages; n++) {
       doc.setPage(n);
-      const pied = { mots: [`${NXT.VERSION} | ${NXT.COPYRIGHT} | Sourcé par Claude IA | Page ${n} / ${pages}`], fin: true };
-      ecrireLigne(pied, MARGE, PAGE_H - 15, LARGEUR, 8, false, 'centre');
+      if (piedClient) {
+        // Pied de page de l'utilisateur (8 pt, 2 lignes au plus), puis la mention NEXXAT et le numéro de page en 6,5 pt gris
+        const lignes = identite.length ? couper(identite.join(' · '), LARGEUR, 8, false).slice(0, 2) : [];
+        lignes.forEach((l, i) => ecrireLigne({ ...l, fin: true }, MARGE, PAGE_H - 19 + (i + 2 - lignes.length) * ligneH(8), LARGEUR, 8, false, 'centre'));
+        doc.setTextColor('#8C8C8C');
+        ecrireLigne({ mots: [`${mention} | Page ${n} / ${pages}`], fin: true }, MARGE, PAGE_H - 11.5, LARGEUR, 6.5, false, 'centre');
+        doc.setTextColor('#000000');
+      } else {
+        ecrireLigne({ mots: [`${mention} | Page ${n} / ${pages}`], fin: true }, MARGE, PAGE_H - 15, LARGEUR, 8, false, 'centre');
+      }
     }
-    doc.setProperties({ title: titreRapport, author: auteur === '—' ? 'NEXXAT' : auteur, creator: `NEXXAT Scan JPG PDF ${NXT.VERSION}` });
+    // Identifiant de l'appareil qui a fabriqué le PDF (demande de François du 2026-12-23) : discret, 5,5 pt gris clair,
+    // en bas à droite de la première page, et dans les propriétés du fichier
+    const appareil = NXT.appareil ? NXT.appareil.identifiant() : '';
+    if (appareil) {
+      doc.setPage(1);
+      style(5.5, false);
+      doc.setTextColor('#B4B4B4');
+      doc.text(appareil, PAGE_L - MARGE - doc.getTextWidth(appareil), PAGE_H - 7);
+      doc.setTextColor('#000000');
+    }
+    doc.setProperties({ title: titreRapport, author: auteur === '—' ? 'NEXXAT' : auteur, creator: `NEXXAT Scan JPG PDF ${NXT.VERSION}`,
+      keywords: appareil ? `Appareil ${appareil}` : '' });
     doc.setLanguage('fr-FR');
     return { blob: doc.output('blob'), nom: nomFichier(rapport), pages, retires };
   }
 
-  return { generer, nomFichier };
+  return { generer, nomFichier, lignesIdentite };
 })();
