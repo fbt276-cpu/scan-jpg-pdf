@@ -3,7 +3,7 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.3.2
+// Version           : v1.4.0
 // Date de création  : 2026-12-19 12:15
 // Langage           : JavaScript (ES2020)
 // Sourcé par        : Claude IA
@@ -11,6 +11,8 @@
 // Description       : Écran : photos, commentaires, brouillon, génération, partage, paramètres
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.4.0 - 2026-12-23 21:59 - Clé de l'appareil (identifiant, copie) ; version Pro ouverte aux clés valables, vente fermée
+//                               (NXT.VENTE_OUVERTE) : achat et prix masqués ; la demande de clé contient la clé de l'appareil
 //   v1.3.2 - 2026-12-21 21:45 - Mise à jour signalée (bannière, roue dentée), installée seulement au bouton
 //   v1.3.1 - 2026-12-21 21:30 - Version Pro grisée (NXT.VERSION_PRO) ; clé payante : demande du tarif dans le message
 //   v1.3.0 - 2026-12-21 20:55 - Paramètres, notice, version Pro (logo par licence), 1 photo par page par défaut,
@@ -218,10 +220,9 @@ self.NXT = self.NXT || {};
   $('b-generer').addEventListener('click', () => travail(async () => {
     $('etat').textContent = 'Fabrication du PDF…';
     let r;
-    // Version Pro : logo du client seulement si elle est ouverte et si la licence est valable aujourd'hui
-    const pro = NXT.VERSION_PRO === true;
+    // Version Pro : logo du client seulement si la licence est valable aujourd'hui, sur cet appareil
     const licence = NXT.licence.etat();
-    const logoClient = pro && licence.valide ? NXT.licence.logo() : null;
+    const logoClient = licence.valide ? NXT.licence.logo() : null;
     try {
       r = await NXT.pdf.generer(lireFormulaire(), photos, (i, n) => { $('etat').textContent = `Fabrication du PDF : photo ${i} sur ${n}…`; }, logoClient);
     } catch (e) {
@@ -238,7 +239,7 @@ self.NXT = self.NXT || {};
     $('resume').textContent = `${r.nom} : ${r.pages} page${r.pages > 1 ? 's' : ''}, ${taille.toLocaleString('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} Mo.`;
     const avis = [];
     if (r.retires) avis.push(`${r.retires} caractère${r.retires > 1 ? 's' : ''} non imprimable${r.retires > 1 ? 's' : ''} (émojis) : absent${r.retires > 1 ? 's' : ''} du PDF.`);
-    if (pro && !licence.valide && licence.d && NXT.licence.logo()) avis.push(`${licence.raison} Le PDF porte le logo NEXXAT.`);
+    if (!licence.valide && licence.d && NXT.licence.logo()) avis.push(`${licence.raison} Le PDF porte le logo NEXXAT.`);
     $('avis').hidden = !avis.length;
     $('avis').textContent = avis.join(' ');
     const partage = Boolean(navigator.canShare && navigator.canShare({ files: [fichierPdf] }));
@@ -310,10 +311,13 @@ self.NXT = self.NXT || {};
 
   // Demande d'une clé de la version Pro : message prérempli vers NEXXAT, dans la messagerie choisie (Gmail par défaut)
   $('b-demander').hidden = !NXT.EMAIL_LICENCE;
+  // Clé de l'appareil créée au premier démarrage (une fois pour toutes) ; l'écran se met à jour quand elle est prête
+  NXT.appareil.preparer().then(() => { if ($('d-parametres').open) afficherParametres(); });
   $('b-demander').addEventListener('click', () => {
     const sujet = 'Demande de clé de licence - Scan JPG PDF (version Pro)';
     const corps = 'Bonjour,\r\n\r\nJe souhaite acheter une clé de licence pour la version Pro de Scan JPG PDF (mon logo dans les PDF). Pouvez-vous m’indiquer le tarif ?\r\n\r\n'
       + 'Société ou nom du titulaire : \r\nDurée souhaitée : \r\n\r\n'
+      + `Clé de mon appareil (identifiant ${NXT.appareil.identifiant()}) :\r\n${NXT.appareil.texte()}\r\n\r\n`
       + `Cordialement,\r\n${$('auteur').value.trim()}`;
     ouvrirMessage(lienMessage($('messagerie').value, sujet, corps, NXT.EMAIL_LICENCE));
   });
@@ -343,20 +347,34 @@ self.NXT = self.NXT || {};
     if (logo) $('img-logo').src = logo.url;
     $('img-logo').hidden = !logo;
     $('b-retirer-licence').hidden = !NXT.licence.presente();
-    appliquerVersionPro();
+    appliquerVente();
+    $('id-appareil').textContent = NXT.appareil.identifiant() || 'indisponible dans ce navigateur (navigation privée ?)';
+    $('b-copier-appareil').disabled = !NXT.appareil.texte();
     if ($('maj').hidden) $('etat-maj').textContent = `Version installée : ${NXT.VERSION}.`;
   }
 
-  // Version Pro grisée « Bientôt disponible » tant que NXT.VERSION_PRO est faux (décision du 2026-12-21, à reprendre)
-  function appliquerVersionPro() {
-    const pro = NXT.VERSION_PRO === true;
-    for (const id of ['bloc-pro', 'notice-pro']) $(id).classList.toggle('grise', !pro);
-    for (const id of ['bientot-pro', 'bientot-notice']) $(id).hidden = pro;
-    $('bloc-pro').querySelectorAll('button, textarea, input').forEach((c) => { c.disabled = !pro; });
-    document.querySelectorAll('.ligne-pro').forEach((l) => { l.hidden = !pro; });
-    if (!pro) $('etat-licence').textContent = 'Le PDF porte le logo NEXXAT.';
+  // Vente de la version Pro fermée tant que NXT.VENTE_OUVERTE est faux (décision du 2026-12-23) : ni achat ni prix affichés ;
+  // une clé valable (essai, NEXXAT) marche quand même
+  function appliquerVente() {
+    const ouverte = NXT.VENTE_OUVERTE === true;
+    $('zone-vente').hidden = $('notice-payante').hidden = $('ligne-achat').hidden = !ouverte;
+    $('p-fermee').hidden = $('notice-fermee').hidden = ouverte;
   }
-  appliquerVersionPro();
+  appliquerVente();
+
+  // Clé de l'appareil : copiée pour être envoyée à NEXXAT avec la demande de clé de licence
+  $('b-copier-appareil').addEventListener('click', async () => {
+    const texte = NXT.appareil.texte();
+    if (!texte) return;
+    try {
+      await navigator.clipboard.writeText(texte);
+      message(`Clé de cet appareil (${NXT.appareil.identifiant()}) copiée : colle-la dans ton message à NEXXAT.`);
+    } catch {
+      $('cle').value = texte;                 // presse-papiers refusé : le texte est mis dans la case, prêt à copier à la main
+      $('cle').select();
+      message('Copie automatique refusée par ce navigateur : la clé de cet appareil est dans la case « Clé de licence », copie-la à la main.', 10000);
+    }
+  });
 
   $('b-parametres').addEventListener('click', () => { afficherParametres(); $('d-parametres').showModal(); });
   $('b-fermer-parametres').addEventListener('click', () => $('d-parametres').close());

@@ -3,17 +3,19 @@
 // Auteur            : ODET François
 // Société           : NEXXAT
 // Copyright         : © NEXXAT - ODET François 2026
-// Version           : v1.3.0
+// Version           : v1.4.0
 // Date de création  : 2026-12-21 20:55
-// Langage           : JavaScript (ES2020) + tweetnacl 1.0.3 (Ed25519)
+// Langage           : JavaScript (ES2020) + tweetnacl 1.0.3 (Ed25519) + js/appareil.js
 // Sourcé par        : Claude IA
 // ------------------------------------------------------------
 // Description       : Version Pro : clé de licence NEXXAT (NXL1, signée Ed25519
 //                     sur le PC de François par licence_nexxat.py) vérifiée hors
 //                     ligne avec la seule clé PUBLIQUE ; logo personnalisé du PDF.
-//                     La clé et le logo restent dans ce navigateur.
+//                     La clé et le logo restent dans ce navigateur. Une clé n'est
+//                     valable que sur l'appareil dont elle porte la clé publique.
 // ------------------------------------------------------------
 // Historique des versions :
+//   v1.4.0 - 2026-12-23 21:58 - Formule (annuelle, définitive, essai, interne), e-mail du compte, clé liée à l'appareil
 //   v1.3.0 - 2026-12-21 20:55 - Création
 // ============================================================
 NXT.licence = (() => {
@@ -25,6 +27,8 @@ NXT.licence = (() => {
   const CLE_LOGO = 'nexxat.scan_jpg_pdf.logo';
   const RAPPEL = 30;                          // jours avant la fin où l'écran le signale
   const LOGO_MAX = { largeur: 1000, hauteur: 320, octets: 10 * 1048576 };
+  // Formules de licence fabriquées par licence_nexxat.py (champ « formule »)
+  const FORMULES = { annuelle: 'annuelle', definitive: 'définitive', essai: "d'essai", interne: 'NEXXAT' };
 
   const lireLocal = (cle) => { try { return localStorage.getItem(cle); } catch { return null; } };
 
@@ -61,6 +65,15 @@ NXT.licence = (() => {
     if (d.application !== APPLICATION) {
       return { valide: false, raison: 'Cette clé est faite pour une autre application NEXXAT.', d: null, jours: null };
     }
+    if (!FORMULES[d.formule] || !d.email || !d.appareil) {
+      return { valide: false, raison: "Clé d'un ancien format : demande une nouvelle clé à NEXXAT.", d: null, jours: null };
+    }
+    if (!NXT.appareil.publique()) {
+      return { valide: false, raison: 'Ce navigateur ne garde pas la clé de cet appareil (navigation privée ?) : la version Pro y est impossible.', d: null, jours: null };
+    }
+    if (d.appareil !== NXT.appareil.publique()) {
+      return { valide: false, raison: "Cette clé est faite pour un autre appareil : elle ne marche que sur le téléphone ou l'ordinateur qui l'a demandée.", d: null, jours: null };
+    }
     const jour = aujourdhui();
     if (jour < d.debut) return { valide: false, raison: `La licence ${d.numero} commence le ${dateFr(d.debut)}.`, d, jours: null };
     if (d.fin && jour > d.fin) return { valide: false, raison: `La licence ${d.numero} a pris fin le ${dateFr(d.fin)}.`, d, jours: 0 };
@@ -76,7 +89,7 @@ NXT.licence = (() => {
     if (!e.valide) return `${e.raison} Le PDF porte le logo NEXXAT.`;
     const fin = e.d.fin ? `jusqu'au ${dateFr(e.d.fin)}` : 'sans limite de durée';
     const rappel = e.jours !== null && e.jours <= RAPPEL ? ` Plus que ${e.jours} jour${e.jours > 1 ? 's' : ''}.` : '';
-    return `Version Pro active : licence ${e.d.numero}, ${e.d.titulaire}, ${fin}.${rappel}`;
+    return `Version Pro active : licence ${FORMULES[e.d.formule]} ${e.d.numero}, ${e.d.titulaire}, ${fin}.${rappel}`;
   }
 
   // Enregistre une clé valable aujourd'hui ; sinon lève l'erreur avec la raison
